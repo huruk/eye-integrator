@@ -58,6 +58,7 @@ const help = [
 ];
 const images = {};
 for (const name of [
+  "bomb", "explose", "explose1", "explose2",
   "star",
   "cloud",
   "oreol",
@@ -112,7 +113,17 @@ const layouts = {
   21: [210, 190, 50],
 };
 function navigate(d) {
+  if(state.mode!=="intro")return;
   state.page = Math.max(0, state.page + d);
+  if(state.page===24){
+    if(d<0) state.page=23;
+    else {
+      state.mode="space";
+      state.spaceStart=performance.now();
+      state.flashFrame=0;
+      popup.hidden=true;
+    }
+  }
   if (state.page >= introPages.length) state.mode = "idle";
 }
 document.querySelector("#next").onclick = () => navigate(1);
@@ -184,6 +195,7 @@ function changeWidth(delta) {
 }
 function startSession(n) {
   if (!state.shape) return;
+  state.lastShape=state.shape;
   const r = state.rect;
   state.session = n;
   state.mode = "session";
@@ -353,6 +365,11 @@ function tick() {
   }
 }
 function finishSession(manual = false) {
+  if (!manual && state.session===2 && state.shape!==4) {
+    state.mode="split";
+    state.distance=0;
+    return;
+  }
 
   if (state.shape === 4 && !manual) {
     state.mode = "fade";
@@ -365,6 +382,53 @@ function finishSession(manual = false) {
   state.speed = 0;
   state.shape = 0;
   state.rect = { ...state.saved };
+}
+// 0045D514, clockwise from north.
+const directions = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+function drawSplit(){
+  const d=state.distance, angle=d/4;
+  directions.forEach(([dx,dy],i)=>{
+    ctx.save();
+    ctx.translate(400+dx*d,300+dy*d);
+    const phase=i===7?255:i%2?255-angle:angle;
+    ctx.rotate(phase*Math.PI/128);
+    ctx.drawImage(images.bomb,-32,-16,64,32);
+    ctx.restore();
+  });
+}
+function endSpace(){
+  state.page=25;
+  state.mode="intro";
+}
+function drawSpace(now){
+  const elapsed=Math.floor((now-state.spaceStart)/1000)*1000;
+  if(elapsed>180000){endSpace();return}
+  if(elapsed<10000){
+    ctx.save();
+    ctx.strokeStyle=ctx.fillStyle="#fff";
+    ctx.lineWidth=1;
+    ctx.strokeRect(430,220,370,160);
+    ctx.textAlign="left";
+    ctx.textBaseline="top";
+    ctx.font="13px Tahoma, sans-serif";
+    const lines=introPages[24].slice();
+    lines.splice(4,0,lines[2]);
+    lines.forEach((line,i)=>ctx.fillText(line,440,230+20*i,355));
+    ctx.restore();
+  }else if(elapsed>10000 && state.flashFrame++%5===0){
+    for(let i=0;i<6;i++){
+      const sprite=images[["explose","explose1","explose2"][i%3]];
+      ctx.drawImage(sprite,Math.floor(Math.random()*800),Math.floor(Math.random()*600),5,5);
+    }
+  }
+}
+function interrupt(){
+  if(state.mode==="space")endSpace();
+  else if(state.mode==="session"||state.mode==="split")finishSession(true);
+}
+function advanceEffect(){
+  if(state.mode==="split" && (state.distance+=4)>1000)finishSession(true);
+  if(state.mode==="fade" && --state.alpha===1)finishSession(true);
 }
 function polygon(points) {
   ctx.beginPath();
@@ -439,9 +503,11 @@ function draw() {
   const reading = state.mode === "intro";
   document.querySelector("#next").hidden = !reading;
   document.querySelector("#back").hidden = !reading || !state.page;
-  bar.hidden =
-    state.mode === "fade" || state.mode === "session" || state.mode === "menu";
-  if (state.session === 2) {
+  bar.hidden=!reading && state.mode!=="idle";
+  document.getElementById("interrupt").hidden=!["session","space","split"].includes(state.mode);
+  document.getElementById("repeat").hidden=!(reading && state.page===25 && state.lastShape);
+  if(state.mode==="split")drawSplit();
+  else if (state.session === 2) {
     const zoom = 1200 + 6 * (state.rect.t - state.saved.t);
     ctx.save();
     ctx.translate(400, 300);
@@ -464,7 +530,8 @@ function draw() {
       );
     }
   if (reading) drawText(introPages[state.page]);
-  drawShape();
+  if(state.mode==="space")drawSpace(performance.now());
+  if(state.mode!=="split")drawShape();
   state.helpHeight = state.help
     ? Math.min(400, (state.helpHeight || 0) + 20)
     : Math.max(0, (state.helpHeight || 0) - 20);
@@ -491,11 +558,13 @@ function frame() {
 
   tick();
   draw();
-  if (state.mode === "fade" && --state.alpha === 1) finishSession(true);
+  advanceEffect();
   requestAnimationFrame(frame);
 }
 document.addEventListener("click", (e) => {
   const action = e.target.dataset.action;
+  if(action==="interrupt")interrupt();
+  if(action==="repeat")selectShape(state.lastShape);
   if (action === "start") showApp(true);
   if (action === "sessions") showApp(false);
   if (action === "exit") exitApp();
@@ -542,7 +611,11 @@ fillColor.oninput = (e) => {
 };
 document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
-  if (e.key === "Enter" && state.mode === "session") e.preventDefault();
+  if(e.key==="Enter"&&["session","space","split"].includes(state.mode)){
+    e.preventDefault();
+    interrupt();
+    return;
+  }
   if (e.key === "Escape") {
     exitApp();
     return;
@@ -589,7 +662,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (k === "N" && state.mode === "intro") navigate(1);
   if (k === "B" && state.mode === "intro") navigate(-1);
-  if (e.key === "Enter" && state.mode === "session") finishSession(true);
+
   draw();
 });
 requestAnimationFrame(frame);

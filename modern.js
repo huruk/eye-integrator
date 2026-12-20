@@ -37,7 +37,7 @@ if (!new URLSearchParams(location.search).has('classic')) {
   const size=stepper('adjust','Размер',resize)
   const width=stepper('adjust','Толщина',changeWidth)
   const speed=stepper('speed','Скорость',d=>state.speed=Math.max(0,state.speed+d))
-  el('stop').onclick=()=>finishSession(true)
+  el('stop').onclick=interrupt
   el('skip').onclick=()=>{state.mode='idle'}
   let last
   window.renderControls=()=>{
@@ -45,13 +45,15 @@ if (!new URLSearchParams(location.search).has('classic')) {
     const key=[mode,page,session,shape,passes,state.speed,state.width,rect.r-rect.l,rect.b-rect.t].join('/')
     if(key===last)return
     last=key
-    const active=mode==='session',reading=mode==='intro'
+    const active=['session','split','space'].includes(mode),reading=mode==='intro'
     el('settings').hidden=mode==='menu'||mode==='fade'
     el('expand').hidden=!active
     el('options').hidden=active
     el('live').hidden=el('stop').hidden=!active
     el('skip').hidden=!reading||page>=9
     el('heading').textContent=active?'Сеанс '+session:reading?'Экран '+(page+1)+' из '+introPages.length:'Настройка сеанса'
+    if(mode==='space')el('heading').textContent='Звёздное пространство'
+    el('live').hidden=mode!=='session'
     el('progress').textContent='Циклы  '+passes+' / '+(session===2?42:21)
     speed.value=state.speed
     size.value=(rect.r-rect.l)+' × '+(rect.b-rect.t)

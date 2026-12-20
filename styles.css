@@ -133,3 +133,7 @@ canvas {
   grid-template-columns: repeat(7, 12%);
   gap: 0.75%;
 }
+#interrupt {position:absolute;bottom:8px;right:8px;background:#111;color:white;border:1px solid #888;padding:6px;cursor:pointer}
+.modern #interrupt {display:none}
+#repeat {position:absolute;top:66.67%;left:50%;transform:translateX(-50%);min-height:33px;white-space:nowrap;cursor:pointer}
+.modern #repeat {border:0;background:#73e3cd;color:#092321;padding:8px 16px;border-radius:10px}
