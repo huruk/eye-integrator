@@ -1,0 +1,15 @@
+/.tools/
+/dist/
+/*.zip
+/Интегратор движения глаз/
+/reverse/ghidra-project/
+/reverse/screenshots/
+/reverse/resources/
+/reverse/frames/capture.json
+*.exe
+*.dll
+*.o
+__pycache__/
+node_modules/
+.env*
+.wrangler/

@@ -1,0 +1,595 @@
+const canvas = document.querySelector("#canvas"),
+  ctx = canvas.getContext("2d"),
+  startMenu = document.querySelector("#startMenu"),
+  bar = document.querySelector("#bar"),
+  popup = document.querySelector("#popup"),
+  lineColor = document.querySelector("#lineColor"),
+  fillColor = document.querySelector("#fillColor");
+const menus = {
+  shape: [
+    ["Прямоугольник", 1],
+    ["Закругленный прямоугольник", 2],
+    ["Круг", 3],
+    ["Треугольник", 5],
+    ["Шестиугольник", 6],
+    ["Произвольная фигура", 4],
+  ],
+  color: [
+    ["Цвет контура", "line"],
+    ["Цвет заполнения", "fill"],
+  ],
+  width: [
+    ["Больше", 1],
+    ["Меньше", -1],
+  ],
+  size: [
+    ["Больше", 1],
+    ["Меньше", -1],
+  ],
+  session: [
+    ["Четвертый", 4],
+    ["Третий", 3],
+    ["Второй", 2],
+    ["Первый", 1],
+  ],
+};
+const help = [
+  '"Горячие" клавиши:',
+  "+    увеличить скорость",
+  "-     уменьшить скорость",
+  "Q    толще линии",
+  "W   тоньше линии",
+  "A    увеличить размер",
+  "S    уменьшить размер",
+  "R    вращать задний план",
+  "Z    растянуть по горизонтали",
+  "X    сузить по горизонтали",
+  "C    растянуть по вертикали",
+  "V    сузить по вертикали",
+  "N    следующий экран",
+  "B    предыдущий экран",
+  "1     первый сеанс",
+  "2     второй сеанс",
+  "3     третий сеанс",
+  "4     четвертый сеанс",
+  "ПРОБЕЛ  пропустить начало",
+  "ESC          выход",
+  "ENTER     прервать сеанс",
+];
+const images = {};
+for (const name of [
+  "star",
+  "cloud",
+  "oreol",
+  "oreolt",
+  "morestar",
+  "barer",
+  "isolator",
+  "horor",
+]) {
+  const img = (images[name] = new Image());
+  img.src = typeof embeddedSprites === "undefined" ? "assets/" + name + ".png" : embeddedSprites[name];
+}
+const stars = Array.from({ length: 540 }, () => [
+  Math.random() * 800,
+  Math.random() * 600,
+  Math.floor(Math.random() * 16),
+  Math.random() - 0.5,
+]);
+const cuts = [
+  0x463794, 0x463bf0, 0x463f94, 0x464174, 0x4644f4, 0x464674, 0x464950,
+  0x464cec, 0x464e98, 0x46511c, 0x465134, 0x4652b8, 0x465388, 0x4653e0,
+  0x4654fc, 0x46563c, 0x465664, 0x4656d0, 0x465880, 0x46599c, 0x4659f8,
+  0x465a58, 0x465b9c, 0x465bd8, 0x465dc8, 0x465f7c, 0x4661ac, 0x46643c,
+  0x4666a8,
+];
+const introPages = cuts.map((a, i) =>
+  Object.entries(texts)
+    .filter(([key]) => +key >= a && +key < (cuts[i + 1] || 0x466848))
+    .map(([, v]) => v),
+);
+introPages.splice(
+  23,
+  0,
+  Object.entries(texts)
+    .filter(([key]) => +key >= 0x4619b4 && +key <= 0x461ab8)
+    .map(([, v]) => v),
+);
+// Shared pause and text positions from Stage1Tick and Stage2Tick.
+introPages.splice(13, 0, introPages[9]);
+const layouts = {
+  9: [280, 250, 0],
+  10: [140, 160, 30],
+  11: [120, 20, 20],
+  12: [220, 30, 30],
+  13: [280, 250, 0],
+  14: [110, 180, 30],
+  15: [140, 170, 30],
+  16: [220, 30, 30],
+  17: [260, 180, 50],
+  18: [220, 180, 50],
+  20: [200, 30, 20],
+  21: [210, 190, 50],
+};
+function navigate(d) {
+  state.page = Math.max(0, state.page + d);
+  if (state.page >= introPages.length) state.mode = "idle";
+}
+document.querySelector("#next").onclick = () => navigate(1);
+document.querySelector("#back").onclick = () => navigate(-1);
+const state = {
+  mode: "menu",
+  page: 0,
+  shape: 0,
+  line: "#ffffff",
+  fill: "#004080",
+  width: 5,
+  rect: { l: 330, t: 230, r: 470, b: 370 },
+  saved: { l: 330, t: 230 },
+  session: 0,
+  speed: 0,
+  passes: 0,
+  left: true,
+  right: false,
+  up: true,
+  down: false,
+  leg: "left",
+  paused: false,
+  help: false,
+};
+function resetRect() {
+  state.rect = { l: 330, t: 230, r: 470, b: 370 };
+  state.saved = { l: 330, t: 230 };
+}
+function showApp(instructions = true) {
+  startMenu.hidden = true;
+  bar.hidden = false;
+  state.mode = instructions ? "intro" : "idle";
+  state.page = instructions ? 0 : 4;
+  draw();
+}
+function exitApp() {
+  state.help = false;
+  state.helpHeight = 0;
+  if (state.session) state.rect = { ...state.saved };
+  state.mode = "menu";
+  state.session = 0;
+  state.shape = 0;
+  startMenu.hidden = false;
+  bar.hidden = true;
+  popup.hidden = true;
+  draw();
+}
+function selectShape(n) {
+  state.mode = "idle";
+  state.shape = n;
+  state.session = 0;
+  popup.hidden = true;
+  draw();
+}
+function resize(delta) {
+  const q = 6 * delta,
+    r = state.rect,
+    h = r.b - r.t;
+  if ((delta > 0 && h < 301) || (delta < 0 && h > 29)) {
+    r.l -= q;
+    r.r += q;
+    r.t -= q;
+    r.b += q;
+  }
+}
+function changeWidth(delta) {
+  if (state.shape === 4) return;
+  state.width = Math.max(0, state.width + (delta > 0 ? 2 : -1));
+}
+function startSession(n) {
+  if (!state.shape) return;
+  const r = state.rect;
+  state.session = n;
+  state.mode = "session";
+  state.passes = 0;
+  state.paused = false;
+  state.saved = { ...r };
+  state.left = true;
+  state.right = false;
+  state.up = true;
+  state.down = false;
+  if (n === 1) {
+    state.speed = 1;
+    const h = r.b - r.t;
+    r.t = 50;
+    r.b = 50 + h;
+  }
+  if (n === 2) state.speed = 3;
+  if (n === 3) state.speed = 1;
+  if (n === 4) {
+    state.speed = 1;
+    const h = r.b - r.t;
+    r.t = 10;
+    r.b = 10 + h;
+    state.leg = "left";
+  }
+  popup.hidden = true;
+}
+function vertices(r, shape) {
+  const x = Math.trunc((r.l + r.r) / 2),
+    q = Math.trunc((r.b - r.t) / 4);
+  return shape === 5
+    ? [
+        [x, r.t],
+        [r.r, r.b],
+        [r.l, r.b],
+      ]
+    : [
+        [x, r.t],
+        [r.r, r.t + q],
+        [r.r, r.t + 3 * q],
+        [x, r.b],
+        [r.l, r.t + 3 * q],
+        [r.l, r.t + q],
+      ];
+}
+function currentPoints() {
+  return state.session === 4 && !state.left
+    ? state.turnPoints
+    : vertices(state.rect, state.shape);
+}
+function tick() {
+  if (state.mode !== "session" || state.paused || state.speed === 0) return;
+  const r = state.rect,
+    s = state.speed;
+  if (state.session === 1) {
+    if (state.left) {
+      r.l -= s;
+      r.r -= s;
+    } else {
+      r.l += s;
+      r.r += s;
+    }
+    if (r.r < -100) {
+      state.right = state.left;
+      state.left = !state.left;
+      state.passes++;
+    } else if (r.l > 900) {
+      state.left = state.right;
+      state.right = !state.right;
+    }
+    if (state.passes === 21 && state.saved.l < r.l) finishSession();
+  } else if (state.session === 2) {
+    if (state.left) {
+      r.l -= s;
+      r.r += s;
+      r.t -= s;
+      r.b += s;
+    } else {
+      r.l += s;
+      r.r -= s;
+      r.t += s;
+      r.b -= s;
+    }
+    if (r.b - r.t < r.r - r.l) {
+      if (r.t < 276) {
+        if (r.l < 100) {
+          state.left = false;
+        }
+      } else {
+        state.left = true;
+        state.passes++;
+        if (state.passes === 7) state.speed += 2;
+      }
+    } else if (r.l < 376) {
+      if (r.t < 50) {
+        state.left = false;
+      }
+    } else {
+      state.left = true;
+      state.passes++;
+      if (state.passes === 14) state.speed += 2;
+    }
+    if (
+      state.passes === 42 &&
+      ((r.b - r.t < r.r - r.l && r.t > 260) ||
+        (r.b - r.t >= r.r - r.l && r.l > 360))
+    )
+      finishSession();
+  } else if (state.session === 3) {
+    const dx = state.left ? -s : s;
+    r.l += dx;
+    r.r += dx;
+    const dy = state.left ? (state.up ? -s : s) : state.up ? s : -s;
+    r.t += dy;
+    r.b += dy;
+    if (state.passes === 10 && state.saved.l < r.l) {
+      state.down = state.up;
+      state.up = !state.up;
+      state.left = true;
+      state.right = false;
+    }
+    if (r.r < 0) {
+      state.right = state.left;
+      state.left = !state.left;
+      state.passes++;
+    } else if (r.l > 800) {
+      state.left = state.right;
+      state.right = !state.right;
+    }
+    if (state.passes === 21 && state.saved.l < r.l) finishSession();
+  } else if (state.session === 4) {
+    const first = state.left;
+    for (const side of first
+      ? ["left", "down", "right", "up"]
+      : ["right", "down", "left", "up"]) {
+      if (state.leg !== side) continue;
+      if (side === "left") {
+        r.l -= s;
+        r.r -= s;
+        if (r.l < 11) state.leg = first ? "down" : "up";
+      }
+      if (side === "right") {
+        r.l += s;
+        r.r += s;
+        if (r.r > 789) state.leg = first ? "up" : "down";
+      }
+      if (side === "down") {
+        r.t += s;
+        r.b += s;
+        if (r.b > 589) state.leg = first ? "right" : "left";
+      }
+      if (side === "up") {
+        r.t -= s;
+        r.b -= s;
+        if (r.t < 11) {
+          state.leg = first ? "left" : "right";
+          state.passes++;
+        }
+      }
+    }
+    if (first && state.passes === 10 && r.l < state.saved.l) {
+      state.turnPoints = vertices(r, state.shape);
+      state.left = false;
+      state.leg = "right";
+    }
+    if (!first && state.passes === 21 && r.l > state.saved.l) finishSession();
+  }
+}
+function finishSession(manual = false) {
+
+  if (state.shape === 4 && !manual) {
+    state.mode = "fade";
+    state.alpha = 255;
+    return;
+  }
+  state.page = [0, 9, 13, 17, 21][state.session];
+  state.mode = "intro";
+  state.session = 0;
+  state.speed = 0;
+  state.shape = 0;
+  state.rect = { ...state.saved };
+}
+function polygon(points) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+}
+function drawShape() {
+  if (!state.shape) return;
+  const r = state.rect,
+    w = r.r - r.l,
+    h = r.b - r.t,
+    cx = (r.l + r.r) / 2,
+    cy = (r.t + r.b) / 2;
+  ctx.lineWidth = state.width;
+  ctx.strokeStyle = state.line;
+  ctx.fillStyle = state.fill;
+  if (state.shape === 1) {
+    ctx.beginPath();
+    ctx.rect(r.l, r.t, w, h);
+  }
+  if (state.shape === 2) {
+    ctx.beginPath();
+    ctx.roundRect(r.l, r.t, w, h, 20);
+  }
+  if (state.shape === 3) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.abs(w / 2), Math.abs(h / 2), 0, 0, Math.PI * 2);
+  }
+  if (state.shape === 4) {
+    ctx.save();
+    if (state.mode === "fade") ctx.globalAlpha = state.alpha / 255;
+    ctx.drawImage(images.cloud, r.l, r.t, w, h);
+    ctx.restore();
+    return;
+  }
+  ctx.drawImage(
+    state.shape === 5 ? images.oreolt : images.oreol,
+    r.l - 50,
+    r.t - 50,
+    w + 100,
+    h + 100,
+  );
+  if (state.shape >= 5) polygon(currentPoints());
+  ctx.fill();
+  if (state.width) ctx.stroke();
+}
+function drawText(lines) {
+  const pos = layouts[state.page];
+  if (pos) {
+    const [x, y, dy] = pos;
+    ctx.save();
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "white";
+    ctx.font = "bold 16px Tahoma, sans-serif";
+    lines.forEach((line, i) => ctx.fillText(line, x, y + dy * i, 790 - x));
+    ctx.restore();
+    return;
+  }
+  ctx.fillStyle = "#fff";
+  ctx.font = 'bold 18px "MS Sans Serif",Tahoma';
+  ctx.textAlign = "center";
+  lines.forEach((s, i) =>
+    ctx.fillText(s, 400, 300 + (i - (lines.length - 1) / 2) * 28, 770),
+  );
+}
+function draw() {
+  ctx.clearRect(0, 0, 800, 600);
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, 800, 600);
+  window.renderControls?.();
+  const reading = state.mode === "intro";
+  document.querySelector("#next").hidden = !reading;
+  document.querySelector("#back").hidden = !reading || !state.page;
+  bar.hidden =
+    state.mode === "fade" || state.mode === "session" || state.mode === "menu";
+  if (state.session === 2) {
+    const zoom = 1200 + 6 * (state.rect.t - state.saved.t);
+    ctx.save();
+    ctx.translate(400, 300);
+    if (state.rotate) ctx.rotate((state.rect.t * Math.PI) / 180);
+    ctx.drawImage(images.morestar, -zoom, -zoom, 2 * zoom, 2 * zoom);
+    ctx.restore();
+  } else
+    for (const p of stars) {
+      p[0] = (p[0] + 800 + p[3]) % 800;
+      ctx.drawImage(
+        images.star,
+        (p[2] % 8) * 16,
+        Math.floor(p[2] / 8) * 16,
+        16,
+        16,
+        p[0],
+        p[1],
+        16,
+        16,
+      );
+    }
+  if (reading) drawText(introPages[state.page]);
+  drawShape();
+  state.helpHeight = state.help
+    ? Math.min(400, (state.helpHeight || 0) + 20)
+    : Math.max(0, (state.helpHeight || 0) - 20);
+  if (state.helpHeight) {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(610, 0, 180, state.helpHeight);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(610, 0, 180, state.helpHeight);
+    if (state.helpHeight < 400) return;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#fff";
+    ctx.font = "11px Tahoma";
+    ctx.textBaseline = "top";
+    const offsets = [
+      15, 40, 55, 80, 95, 120, 135, 150, 175, 190, 205, 220, 240, 255, 275, 290,
+      305, 320, 340, 360, 380,
+    ];
+    help.forEach((s, i) => ctx.fillText(s, 630, offsets[i], 158));
+    ctx.textBaseline = "alphabetic";
+  }
+}
+function frame() {
+
+  tick();
+  draw();
+  if (state.mode === "fade" && --state.alpha === 1) finishSession(true);
+  requestAnimationFrame(frame);
+}
+document.addEventListener("click", (e) => {
+  const action = e.target.dataset.action;
+  if (action === "start") showApp(true);
+  if (action === "sessions") showApp(false);
+  if (action === "exit") exitApp();
+  if (action === "help") {
+    state.help = !state.help;
+    draw();
+  }
+  const name = e.target.dataset.menu;
+  if (name) {
+    const box = e.target.getBoundingClientRect(),
+      host = document.querySelector("#screen").getBoundingClientRect();
+    popup.innerHTML = "";
+    menus[name].forEach(([label, val]) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.onclick = () => {
+        popup.hidden = true;
+        if (name === "shape") selectShape(val);
+        if (name === "session") startSession(val);
+        if (name === "size") {
+          resize(val);
+          draw();
+        }
+        if (name === "width") {
+          changeWidth(val);
+          draw();
+        }
+        if (name === "color") (val === "line" ? lineColor : fillColor).click();
+      };
+      popup.append(b);
+    });
+    popup.style.left = `${((box.left - host.left) / host.width) * 100}%`;
+    popup.style.bottom = "4.3%";
+    popup.hidden = false;
+  }
+});
+lineColor.oninput = (e) => {
+  state.line = e.target.value;
+  draw();
+};
+fillColor.oninput = (e) => {
+  state.fill = e.target.value;
+  draw();
+};
+document.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (e.key === "Enter" && state.mode === "session") e.preventDefault();
+  if (e.key === "Escape") {
+    exitApp();
+    return;
+  }
+  if (state.mode === "menu") return;
+  if (state.mode === "fade") return;
+  const k = e.code.startsWith("Key") ? e.code.slice(3) : e.key.toUpperCase();
+  if (k === "R") state.rotate = !state.rotate;
+  if (state.shape && !state.session) {
+    const r = state.rect;
+    if (k === "Z" || (k === "X" && r.r - r.l >= 2)) {
+      const d = k === "Z" ? 1 : -1;
+      r.l -= d;
+      r.r += d;
+    }
+    if (k === "C" || (k === "V" && r.b - r.t >= 2)) {
+      const d = k === "C" ? 1 : -1;
+      r.t -= d;
+      r.b += d;
+    }
+  }
+  if (k === "F1") {
+    e.preventDefault();
+    state.help = !state.help;
+  }
+  if (state.shape && !state.session) {
+    if (k === "Q") changeWidth(1);
+    if (k === "W") changeWidth(-1);
+    if (k === "A") {
+      resize(1);
+      resize(1);
+    }
+    if (k === "S") {
+      resize(-1);
+      resize(-1);
+    }
+    if (["1", "2", "3", "4"].includes(e.key)) startSession(+e.key);
+  }
+  if (e.key === "+") state.speed++;
+  if (e.key === "-") state.speed = Math.max(0, state.speed - 1);
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (state.mode === "intro" && state.page < 9) state.mode = "idle";
+  }
+  if (k === "N" && state.mode === "intro") navigate(1);
+  if (k === "B" && state.mode === "intro") navigate(-1);
+  if (e.key === "Enter" && state.mode === "session") finishSession(true);
+  draw();
+});
+requestAnimationFrame(frame);

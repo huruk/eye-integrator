@@ -1,0 +1,178 @@
+[
+  {
+    "name": "FormKeyDown",
+    "address": "0x0045DAB8"
+  },
+  {
+    "name": "NextButtonClick",
+    "address": "0x0045E39C"
+  },
+  {
+    "name": "FormCreate",
+    "address": "0x0045E944"
+  },
+  {
+    "name": "FormClose",
+    "address": "0x0045EEC8"
+  },
+  {
+    "name": "N1Click",
+    "address": "0x0045EF24"
+  },
+  {
+    "name": "N2Click",
+    "address": "0x0045EF5C"
+  },
+  {
+    "name": "N3Click",
+    "address": "0x0045EF94"
+  },
+  {
+    "name": "N4Click",
+    "address": "0x0045EFCC"
+  },
+  {
+    "name": "N11Click",
+    "address": "0x0045F008"
+  },
+  {
+    "name": "N12Click",
+    "address": "0x0045F01C"
+  },
+  {
+    "name": "DXDrawFinalize",
+    "address": "0x0045F038"
+  },
+  {
+    "name": "DXTimerTimer",
+    "address": "0x0045F078"
+  },
+  {
+    "name": "N5Click",
+    "address": "0x0045F8FC"
+  },
+  {
+    "name": "N6Click",
+    "address": "0x0045FAC0"
+  },
+  {
+    "name": "N10Click",
+    "address": "0x0045FC84"
+  },
+  {
+    "name": "FormKeyPress",
+    "address": "0x0045FD50"
+  },
+  {
+    "name": "N8Click",
+    "address": "0x0045FF00"
+  },
+  {
+    "name": "N7Click",
+    "address": "0x0045FFC4"
+  },
+  {
+    "name": "N9Click",
+    "address": "0x004600A4"
+  },
+  {
+    "name": "DXDrawMouseUp",
+    "address": "0x00460154"
+  },
+  {
+    "name": "DXDrawMouseMove",
+    "address": "0x0046015C"
+  },
+  {
+    "name": "N13Click",
+    "address": "0x00460164"
+  },
+  {
+    "name": "N14Click",
+    "address": "0x00460190"
+  },
+  {
+    "name": "DXDrawInitialize",
+    "address": "0x004601BC"
+  },
+  {
+    "name": "DXDrawInitializeSurface",
+    "address": "0x004604E0"
+  },
+  {
+    "name": "N15Click",
+    "address": "0x0046051C"
+  },
+  {
+    "name": "N17Click",
+    "address": "0x0046056C"
+  },
+  {
+    "name": "TimerTimer",
+    "address": "0x0046A9F4"
+  },
+  {
+    "name": "RepeatButtonClick",
+    "address": "0x0046AA40"
+  },
+  {
+    "name": "ExitButtonClick",
+    "address": "0x0046AA84"
+  },
+  {
+    "name": "BackButtonClick",
+    "address": "0x0046AA8C"
+  },
+  {
+    "name": "SpeedButton1Click",
+    "address": "0x0046ACC0"
+  },
+  {
+    "name": "SpeedButton2Click",
+    "address": "0x0046ACFC"
+  },
+  {
+    "name": "SpeedButton3Click",
+    "address": "0x0046ADC4"
+  },
+  {
+    "name": "N16Click",
+    "address": "0x0046ADCC"
+  },
+  {
+    "name": "Button1Click",
+    "address": "0x0046AE88"
+  },
+  {
+    "name": "SpeedButton4Click",
+    "address": "0x0046AEA0"
+  },
+  {
+    "name": "SpeedButton5Click",
+    "address": "0x0046AEB8"
+  },
+  {
+    "name": "SpeedButton6Click",
+    "address": "0x0046AF14"
+  },
+  {
+    "name": "SpeedButton7Click",
+    "address": "0x0046AF70"
+  },
+  {
+    "name": "SpeedButton8Click",
+    "address": "0x0046AFCC"
+  },
+  {
+    "name": "SpeedButton9Click",
+    "address": "0x0046B02C"
+  },
+  {
+    "name": "SpeedButton10Click",
+    "address": "0x0046B044"
+  },
+  {
+    "name": "N18Click",
+    "address": "0x0046B04C"
+  }
+]

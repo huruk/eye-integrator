@@ -1,0 +1,44 @@
+[
+  {
+    "shape": 1,
+    "changed": 54688,
+    "area": 54688,
+    "strong": 6078,
+    "meanPeak": 15.6684375
+  },
+  {
+    "shape": 2,
+    "changed": 54846,
+    "area": 54846,
+    "strong": 5996,
+    "meanPeak": 15.657586805555555
+  },
+  {
+    "shape": 3,
+    "changed": 55304,
+    "area": 55304,
+    "strong": 5988,
+    "meanPeak": 15.838871527777778
+  },
+  {
+    "shape": 4,
+    "changed": 17717,
+    "area": 17717,
+    "strong": 2995,
+    "meanPeak": 6.070243055555555
+  },
+  {
+    "shape": 5,
+    "changed": 45176,
+    "area": 45176,
+    "strong": 8781,
+    "meanPeak": 19.490972222222222
+  },
+  {
+    "shape": 6,
+    "changed": 55230,
+    "area": 55230,
+    "strong": 5955,
+    "meanPeak": 15.068177083333333
+  }
+]

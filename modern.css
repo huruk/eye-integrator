@@ -1,0 +1,58 @@
+#modernLink{position:fixed;right:12px;top:10px;color:#aaa;font:13px Arial}
+.modern{background:#0c1018;color:#eff4fc;font:15px system-ui;overflow:auto}
+.modern #bar{display:none!important}
+.modern #brand,.modern #shell{display:flex;width:min(1190px,94%);margin:auto;align-items:center;gap:24px}
+.modern #brand{height:80px;gap:12px}
+#brand svg{color:#73e3cd}
+#brand strong{font-size:19px;letter-spacing:-.6px}
+#brand a{margin-left:auto;color:#b8c5d6;font-size:14px}
+.modern #shell{height:auto;background:#0c1018;padding-bottom:24px}
+.modern #screen{flex:1;min-width:0;border-radius:20px;outline:1px solid #293143}
+#settings{width:332px;border-radius:20px;padding:24px;background:#161d29;border:1px solid #293143}
+#settings h2{font-size:21px;margin:0 0 22px}
+#settings fieldset{padding:0;border:0;margin:0;min-width:0}
+#settings button{font:inherit;font-size:13px;color:inherit;background:#202a39;border:1px solid #334053;border-radius:10px;cursor:pointer;padding:10px 0}
+#settings button:hover{border-color:#73e3cd}
+#settings button[aria-pressed=true]{background:#163638;color:#87f2dc;border-color:#54cbb4}
+#paths,#colors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#paths b{display:block;font:24px Arial;margin-bottom:3px}
+#settings p,#settings label,#settings legend{display:block;color:#c1cddd;font-size:14px;margin:16px 0 9px}
+#shapes{display:flex;gap:5px}
+#shapes button{flex:1;font:24px Arial;padding:5px 0}
+#settings output,#settings input[type=color]{float:right}
+#settings input[type=color]{width:36px;height:24px;padding:0;border:0;cursor:pointer}
+#settings input[type=range]{display:block;width:100%;margin:9px 0 0;accent-color:#73e3cd}
+#settings>button{width:100%;margin-top:12px;font-size:15px}
+#settings #next{background:#73e3cd;color:#092321;font-weight:700;padding:14px 0}
+#settings #expand{background:none;border:none;color:#bccada}
+#settings small{display:block;text-align:center;color:#95a3b9;margin-top:8px}
+.compact #brand{display:none}
+.modern #shell:fullscreen,.modern.compact #shell{position:fixed;inset:0;width:100%;height:100%;padding:0;background:black;justify-content:center;overflow:hidden}
+.modern #shell:fullscreen #settings,.modern.compact #settings{display:none}
+.modern #shell:fullscreen #screen,.modern.compact #shell #screen{position:relative;flex:none;width:min(100vw,133.333333dvh);border-radius:0;outline:none}
+@media(max-width:850px){
+.modern #shell{flex-direction:column;gap:14px}
+.modern #screen{flex:none;width:100%;position:sticky;top:0;z-index:2}
+#settings{width:100%;padding:16px}
+#brand strong{font-size:15px}
+#brand a{font-size:12px;text-align:right}
+.modern #brand{height:68px}
+}
+.modern #shell:has(#startMenu:not([hidden])){justify-content:center}
+.modern #screen:has(#startMenu:not([hidden])){max-width:min(100%,calc((100dvh - 110px)*1.3333))}
+.modern .start-menu{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(390px,90%);height:auto;border:1px solid #394558;border-radius:20px;background:#121a29ee;padding:clamp(10px,3vw,30px)}
+.modern .start-menu h1{font:600 clamp(12px,2vw,18px) system-ui;color:#eef;margin:4px 0 14px}
+.modern .start-menu button{width:100%;padding:11px;border-radius:10px;background:#253246;color:white;font:600 14px system-ui}
+.modern .start-menu button:first-of-type,#settings #next{background:#73e3cd;color:#092321}
+#settings #navigation{display:flex;gap:8px}
+#settings #navigation button{position:static;flex:1;padding:12px}
+#settings button:disabled{opacity:.45;cursor:default}
+.stepper{display:flex;align-items:center;gap:6px;font-size:14px;margin-top:10px}
+.stepper output{margin-left:auto;color:#9decdc}
+.stepper button{width:34px}
+.modern #settings{flex-shrink:0}
+.modern #shell:has(#settings:not([hidden])){align-items:flex-start}
+.modern #screen{position:sticky;top:0}
+.modern #shell:fullscreen,.modern.compact #shell{align-items:center!important}
+@media(max-width:850px){.modern #screen{max-height:65dvh;object-fit:contain}.modern canvas{object-fit:contain}.modern #shell:fullscreen #screen,.modern.compact #screen{max-height:none}}
+
