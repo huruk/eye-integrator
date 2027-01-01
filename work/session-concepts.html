@@ -1,0 +1,129 @@
+<div id="eye-studio">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+#eye-studio .scene{container-type:inline-size;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;color:#eef5ff;background:radial-gradient(ellipse at 48% 108%,#164455 0%,#10263b 36%,#090f20 77%);font:500 16px Nunito,system-ui,sans-serif}
+#eye-studio .scene *{box-sizing:border-box}
+#eye-studio .sky{position:absolute;inset:0;z-index:-1;pointer-events:none}
+#eye-studio .sky i{position:absolute;background:#c9e7ff;border-radius:100%}
+#eye-studio .stage{min-height:535px;display:flex;flex-direction:column;padding:26px 4%;gap:18px}
+#eye-studio .top,#eye-studio .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#eye-studio .top{justify-content:space-between;font-size:14px;font-weight:700}
+#eye-studio .top span{display:flex;align-items:center;gap:10px}
+#eye-studio .top svg{width:31px;color:var(--mint)}
+#eye-studio .row{justify-content:center}
+#eye-studio .copy{margin:auto;text-align:center;max-width:510px}
+#eye-studio .tag{font-size:13px;color:var(--mint);font-weight:700;letter-spacing:1.4px;text-transform:uppercase}
+#eye-studio h2{color:inherit;font:700 clamp(25px,4.5cqw,39px)/1.16 Nunito,system-ui,sans-serif;letter-spacing:-.7px;margin:14px 0}
+#eye-studio p{font-size:var(--size);line-height:1.55;color:#c5d6e4;text-wrap:balance;margin:0 auto 22px}
+#eye-studio button{font:700 15px Nunito,system-ui,sans-serif;border:1px solid #ffffff30;background:#182a40;color:#edf5fc;border-radius:15px;min-height:44px;padding:9px 17px;cursor:pointer}
+#eye-studio button:hover{border-color:var(--mint)}
+#eye-studio button.go{background:var(--mint);color:#09212b;border:0;padding:13px 28px}
+#eye-studio button[aria-pressed=true]{outline:2px solid var(--mint);outline-offset:2px}
+#eye-studio .orb{display:block;width:var(--diam);height:var(--diam);border:3px solid var(--tone);border-radius:var(--round);background:radial-gradient(circle at 35% 28%,#ffffff42,transparent 65%),color-mix(in srgb,var(--tone) 15%,#102339);box-shadow:0 0 46px color-mix(in srgb,var(--tone) 32%,transparent),inset 0 0 26px color-mix(in srgb,var(--tone) 30%,transparent);margin:24px auto}
+#eye-studio .tools{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+#eye-studio .tools button{width:44px;padding:0;font-size:23px}
+#eye-studio .tools .swatch{background:var(--chip);border:10px solid #1c3046;border-radius:50%}
+#eye-studio .tools input{width:100px;accent-color:var(--mint)}
+#eye-studio .dock{padding:18px;border:1px solid #ffffff20;border-radius:22px;background:#112336;display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:18px}
+#eye-studio .dots{display:flex;justify-content:center;gap:6px}
+#eye-studio .dots i{width:24px;height:4px;border-radius:4px;background:#ffffff32}
+#eye-studio .dots .on{background:var(--mint)}
+#eye-studio .paper{background:linear-gradient(155deg,#111b30,#172e3d)}
+#eye-studio .paper .copy{text-align:left;width:min(92%,530px)}
+#eye-studio .paper .row{justify-content:flex-start}
+#eye-studio .paper .tools{justify-content:flex-start}
+#eye-studio .paper .orb{float:right;margin:8px 4px 18px 15px}
+#eye-studio .paper .copy .go{margin-top:22px}
+#eye-studio .run{border:0;background:transparent;display:grid;place-items:center;width:100%;min-height:480px}
+#eye-studio .run .orb{animation:glide 5s ease-in-out infinite alternate}
+@keyframes glide{from{transform:translateX(-28cqw)}to{transform:translateX(28cqw)}}
+@media(prefers-reduced-motion:reduce){#eye-studio .run .orb{animation:none}}
+@container(max-width:560px){#eye-studio .stage{min-height:595px}#eye-studio .top{font-size:12px}#eye-studio .tools{gap:10px}#eye-studio .paper .orb{float:none;margin:16px auto}#eye-studio .tools input{width:80px}}
+</style>
+<div class="viz-carousel" aria-label="Варианты сеанса" data-previous-label="Предыдущий вариант" data-next-label="Следующий вариант">
+<section data-variant="Единая сцена"><div class="scene" aria-label="Единая сцена"></div></section>
+<section data-variant="Нижняя панель" hidden><div class="scene" aria-label="Нижняя панель"></div></section>
+<section data-variant="Страница" hidden><div class="scene paper" aria-label="Страница"></div></section>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('eye-studio')
+const eye='<svg viewBox="0 0 40 26" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 13Q20 -9 38 13Q20 35 2 13Z"/><circle cx="20" cy="13" r="5" fill="currentColor"/></svg>'
+const colors=['#86ead7','#ffd19a','#bdadff']
+root.querySelectorAll('.scene').forEach((host,v)=>{
+ const chosen=new URLSearchParams(location.search).get('variant')
+ if(chosen!==null)host.parentElement.hidden=v!==Number(chosen)
+ const prefs={mint:colors[0],size:18,stars:true}
+ const sky=document.createElement('div'),stage=document.createElement('div')
+ sky.className='sky';stage.className='stage';host.append(sky,stage)
+ for(let i=1;i<210;i++){
+ const star=document.createElement('i')
+ star.style.cssText='left:'+i*137.507%100+'%;top:'+i*i*17.79%100+'%;width:'+(1+i%3*.5)+'px;aspect-ratio:1;opacity:'+(i%11/21)
+ sky.append(star)
+ }
+ let step=0,shape=0,color=0,size=75,series=1
+ function paint(){
+ host.style.setProperty('--mint',prefs.mint)
+ host.style.setProperty('--size',prefs.size+'px')
+ host.style.setProperty('--tone',colors[color])
+ host.style.setProperty('--diam',size+'px')
+ host.style.setProperty('--round',['50%','20%','0%'][shape])
+ sky.hidden=!prefs.stars
+ }
+ const orb='<span class="orb"></span>'
+ function render(){
+ paint()
+ const head='<div class="top"><span>'+eye+' Интегратор</span><span>Сеанс '+series+' из 4</span></div>'
+ const dots='<div class="dots">'+[1,2,3,4].map(n=>'<i class="'+(n<=series?'on':'')+'"></i>').join('')+'</div>'
+ const controls='<div class="tools"><div class="row">'+['○','▢','□'].map((x,i)=>'<button data-shape="'+i+'" aria-label="'+['Круг','Скруглённый квадрат','Квадрат'][i]+'" aria-pressed="'+(shape===i)+'">'+x+'</button>').join('')+'</div><div class="row">'+colors.map((c,i)=>'<button class="swatch" style="--chip:'+c+'" data-color="'+i+'" aria-label="'+['Мятный','Янтарный','Сиреневый'][i]+'" aria-pressed="'+(color===i)+'"></button>').join('')+'</div><input aria-label="Размер" type="range" min="40" max="108" value="'+size+'"></div>'
+ const go=label=>'<button class="go" data-go>'+label+'　→</button>'
+ const text=(tag,title,body)=>'<div class="tag">'+tag+'</div><h2>'+title+'</h2><p>'+body+'</p>'
+ const name=['Горизонталь','Масштаб','Диагонали','Периметр'][series-1]
+ let copy='',bottom=''
+ if(step===0){
+ copy=text('Подготовка','Начните с рамки','Представьте образ, с которым хотите работать. На следующем шаге выберите для него форму и цвет.')
+ bottom=go('Далее')
+ }else if(step===1){
+ copy='<div class="tag">'+name+'</div><h2>Выберите рамку</h2>'+orb
+ bottom=controls+go('Начать сеанс')
+ }else if(step===2){
+ stage.innerHTML='<button class="run" aria-label="Перейти к паузе" data-go>'+orb+'</button>'
+ stage.querySelector('.orb').style.animationName=['glide','pulseEye','diagEye','boxEye'][series-1]
+ return
+ }else{
+ copy=text('Пауза','Сделайте паузу','Закройте глаза на несколько секунд. Что изменилось в ваших ощущениях?')
+ bottom=go(series===4?'Завершить':'Далее')
+ }
+ if(v===1)stage.innerHTML=head+'<div class="copy">'+copy+'</div><div class="dock">'+(step===1?'':dots)+bottom+'</div>'
+ else stage.innerHTML=head+'<div class="copy">'+copy+(step===1?controls:'')+'<div class="row" style="margin-top:24px">'+(step===1?go('Начать сеанс'):bottom)+'</div></div>'+dots
+ }
+ stage.onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.hasAttribute('data-go')){
+ if(step===3){series=series%4+1;step=series===1?0:1}else step++
+ render()
+ }else{
+ if(b.dataset.shape!==undefined)shape=+b.dataset.shape
+ if(b.dataset.color!==undefined)color=+b.dataset.color
+ for(const key of ['shape','color'])stage.querySelectorAll('[data-'+key+']').forEach(x=>x.setAttribute('aria-pressed',+x.dataset[key]===(key==='shape'?shape:color)))
+ paint()
+ }
+ }
+ stage.oninput=e=>{size=e.target.value;paint()}
+ render()
+ if(globalThis.Tweak){
+ const t=new Tweak({container:host,onChange:paint})
+ t.addColorPicker(prefs,'mint',{label:'Акцент'})
+ t.addSlider(prefs,'size',{label:'Текст',min:15,max:22,step:1,unit:'px'})
+ t.addToggle(prefs,'stars',{label:'Звёзды'})
+ }
+})
+})()
+</script>
+<style>
+@keyframes pulseEye{from{transform:scale(.55)}to{transform:scale(1.8)}}
+@keyframes diagEye{from{transform:translate(-27cqw,-120px)}to{transform:translate(27cqw,120px)}}
+@keyframes boxEye{0%,100%{transform:translate(-26cqw,-130px)}25%{transform:translate(26cqw,-130px)}50%{transform:translate(26cqw,130px)}75%{transform:translate(-26cqw,130px)}}
+</style>
+</div>

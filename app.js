@@ -96,22 +96,8 @@ introPages.splice(
     .filter(([key]) => +key >= 0x4619b4 && +key <= 0x461ab8)
     .map(([, v]) => v),
 );
-// Shared pause and text positions from Stage1Tick and Stage2Tick.
 introPages.splice(13, 0, introPages[9]);
-const layouts = {
-  9: [280, 250, 0],
-  10: [140, 160, 30],
-  11: [120, 20, 20],
-  12: [220, 30, 30],
-  13: [280, 250, 0],
-  14: [110, 180, 30],
-  15: [140, 170, 30],
-  16: [220, 30, 30],
-  17: [260, 180, 50],
-  18: [220, 180, 50],
-  20: [200, 30, 20],
-  21: [210, 190, 50],
-};
+
 const guidedPages = [8, 12, 16, 20];
 function guidedSession() {
   return state.guided ? guidedPages.indexOf(state.page) + 1 : 0;
@@ -419,10 +405,10 @@ function drawSpace(now){
     ctx.strokeRect(430,220,370,160);
     ctx.textAlign="left";
     ctx.textBaseline="top";
-    ctx.font="13px Tahoma, sans-serif";
+    ctx.font="13px Nunito, sans-serif";
     const lines=introPages[24].slice();
     lines.splice(4,0,lines[2]);
-    lines.forEach((line,i)=>ctx.fillText(line,440,230+20*i,355));
+    lines.forEach((line,i)=>ctx.fillText(line.trim(),440,230+20*i,355));
     ctx.restore();
   }else if(elapsed>10000 && state.flashFrame++%5===0){
     for(let i=0;i<6;i++){
@@ -439,12 +425,12 @@ function advanceEffect(){
   if(state.mode==="split" && (state.distance+=4)>1000)finishSession(true);
   if(state.mode==="fade" && --state.alpha===1)finishSession(true);
 }
-function polygon(points) {
+function polygon(points, ctx) {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
 }
-function drawShape() {
+function drawShape(ctx = canvas.getContext("2d")) {
   if (!state.shape) return;
   const r = state.rect,
     w = r.r - r.l,
@@ -480,29 +466,41 @@ function drawShape() {
     w + 100,
     h + 100,
   );
-  if (state.shape >= 5) polygon(currentPoints());
+  if (state.shape >= 5) polygon(currentPoints(), ctx);
   ctx.fill();
   if (state.width) ctx.stroke();
 }
-function drawText(lines) {
-  const pos = layouts[state.page];
-  if (pos) {
-    const [x, y, dy] = pos;
-    ctx.save();
-    ctx.textBaseline = "top";
-    ctx.textAlign = "left";
-    ctx.fillStyle = "white";
-    ctx.font = "bold 16px Tahoma, sans-serif";
-    lines.forEach((line, i) => ctx.fillText(line, x, y + dy * i, 790 - x));
-    ctx.restore();
-    return;
+// Paragraph boundaries in the fixed-width Delphi text.
+const breaks = {
+  0:[1,3,4,5,7,9,10,11,12,14,16],1:[1,6,7,8,9,10],
+  2:[3,5],3:[2,5,6,8,11,12],4:[2,4,5,6],5:[1,5],
+  6:[1],7:[4,5],8:[5,8],10:[2,3,4,5],11:[1,2],12:[1],
+  14:[1,2,3],15:[1,2,3,4],17:[1,2],18:[2,3,4,5,6,7],
+  19:[1,2,3,4],20:[1],22:[1,2,3,4],25:[1,2,3,4],
+  26:[3,5,7,8,9,10],27:[1,2,3,4,5,6,7],28:[2,3,4,6,7],29:[2,3,4,5,6,7,8],30:[4,5]
+};
+const article=document.getElementById("reading");
+function renderReading(visible){
+  article.hidden=!visible;
+  if(!visible){article.removeAttribute("data-page");return}
+  if(article.dataset.page===String(state.page))return;
+  article.dataset.page=state.page;
+  const groups=[];
+  introPages[state.page].forEach((raw,i)=>{
+    const line=raw.trim().replace(/\s+/g," ").replace(/ +([?!.,:])/g,"$1");
+    if(!i || breaks[state.page]?.includes(i) || line.startsWith("- "))groups.push([]);
+    groups.at(-1).push(line);
+  });
+  const body=document.createElement("div");
+  body.className=groups.length<=3?"short":"";
+  for(const group of groups){
+    const p=document.createElement("p");
+    p.textContent=group.join(" ");
+    if(p.textContent.startsWith("- "))p.className="item";
+    body.append(p);
   }
-  ctx.fillStyle = "#fff";
-  ctx.font = 'bold 18px "MS Sans Serif",Tahoma';
-  ctx.textAlign = "center";
-  lines.forEach((s, i) =>
-    ctx.fillText(s, 400, 300 + (i - (lines.length - 1) / 2) * 28, 770),
-  );
+  article.replaceChildren(body);
+  article.scrollTop=0;
 }
 function draw() {
   ctx.clearRect(0, 0, 800, 600);
@@ -538,9 +536,10 @@ function draw() {
         16,
       );
     }
-  if (reading) drawText(introPages[state.page]);
+  renderReading(reading && !state.help && !state.helpHeight);
   if(state.mode==="space")drawSpace(performance.now());
-  if(state.mode!=="split")drawShape();
+  if (state.mode === "idle" && window.drawPreview) window.drawPreview();
+  else if (state.mode !== "split") drawShape(ctx);
   state.helpHeight = state.help
     ? Math.min(400, (state.helpHeight || 0) + 20)
     : Math.max(0, (state.helpHeight || 0) - 20);
@@ -553,7 +552,7 @@ function draw() {
     if (state.helpHeight < 400) return;
     ctx.textAlign = "left";
     ctx.fillStyle = "#fff";
-    ctx.font = "11px Tahoma";
+    ctx.font = "11px Nunito";
     ctx.textBaseline = "top";
     const offsets = [
       15, 40, 55, 80, 95, 120, 135, 150, 175, 190, 205, 220, 240, 255, 275, 290,

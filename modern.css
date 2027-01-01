@@ -1,60 +1,84 @@
 #modernLink{position:fixed;right:12px;top:10px;color:#aaa;font:13px Arial}
+@font-face{font-family:Nunito;src:url(nunito-latin.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+@font-face{font-family:Nunito;src:url(nunito-cyrillic.woff2) format("woff2");font-weight:200 1000;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+html body,html body.modern,body button,body .bar button,body .popup button,body .start-menu h1,body .start-menu button,body.modern .start-menu h1,body.modern .start-menu button,body #modernLink{font-family:Nunito,system-ui,sans-serif}
+#reading{position:absolute;inset:10% 4%;overflow:auto;display:flex;background:#080e1ce8;color:#edf2fc;border-radius:16px;scrollbar-color:#485974 transparent;overscroll-behavior:contain}
+.modern #reading{inset:0;background:#090f1de8}
+#reading>div{margin:auto;width:min(100%,64ch);padding:clamp(16px,3vw,38px);font:500 clamp(16px,1.35vw,20px)/1.55 Nunito,system-ui,sans-serif;overflow-wrap:anywhere}
+#reading p{margin:0;text-wrap:pretty}
+#reading p+p{margin-top:.65em}
+#reading p.item{padding-left:.8em;text-indent:-.8em}
+#reading .short{text-align:center;font-size:clamp(17px,1.65vw,24px)}
+#reading .short p{text-wrap:balance}
+#screen:has(#reading:not([hidden])) #repeat{top:auto;bottom:6%;z-index:1}
+#screen:has(#repeat:not([hidden])) #reading{bottom:calc(6% + 40px)}
+body .start-menu{justify-content:center}
+@media(max-width:850px){
+  body .start-menu{width:90%;left:5%;height:auto;top:20%}
+  body .start-menu button{padding:6px}
+}
 #settings.reading [data-action=exit]{display:none}
 #settings #guidedPlay{background:#73e3cd;color:#092321;font-weight:700;padding:14px 0}
-.modern{background:#0c1018;color:#eff4fc;font:15px system-ui;overflow:auto}
+
+.modern #shell{position:relative;background:black;color:#eef5ff;font-size:16px}
 .modern #bar{display:none!important}
-.modern #brand,.modern #shell{display:flex;width:min(1190px,94%);margin:auto;align-items:center;gap:24px}
-.modern #brand{height:80px;gap:12px}
+.modern #brand{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:10px;padding:16px 4%;z-index:2;background:none}
 #brand svg{color:#73e3cd}
-#brand strong{font-size:19px;letter-spacing:-.6px}
 #brand a{margin-left:auto;color:#b8c5d6;font-size:14px}
-.modern #shell{height:auto;background:#0c1018;padding-bottom:24px}
-.modern #screen{flex:1;min-width:0;border-radius:20px;outline:1px solid #293143}
-#settings{width:332px;border-radius:20px;padding:24px;background:#161d29;border:1px solid #293143}
-#settings h2{font-size:21px;margin:0 0 22px}
-#settings fieldset{padding:0;border:0;margin:0;min-width:0}
-#settings button{font:inherit;font-size:13px;color:inherit;background:#202a39;border:1px solid #334053;border-radius:10px;cursor:pointer;padding:10px 0}
-#settings button:hover{border-color:#73e3cd}
-#settings button[aria-pressed=true]{background:#163638;color:#87f2dc;border-color:#54cbb4}
-#paths,#colors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#paths b{display:block;font:24px Arial;margin-bottom:3px}
-#settings p,#settings label,#settings legend{display:block;color:#c1cddd;font-size:14px;margin:16px 0 9px}
-#shapes{display:flex;gap:5px}
-#shapes button{flex:1;font:24px Arial;padding:5px 0}
-#settings output,#settings input[type=color]{float:right}
-#settings input[type=color]{width:36px;height:24px;padding:0;border:0;cursor:pointer}
-#settings input[type=range]{display:block;width:100%;margin:9px 0 0;accent-color:#73e3cd}
-#settings>button{width:100%;margin-top:12px;font-size:15px}
-#settings #next{background:#73e3cd;color:#092321;font-weight:700;padding:14px 0}
-#settings #expand{background:none;border:none;color:#bccada}
-#settings small{display:block;text-align:center;color:#95a3b9;margin-top:8px}
-.compact #brand{display:none}
-.modern #shell:fullscreen,.modern.compact #shell{position:fixed;inset:0;width:100%;height:100%;padding:0;background:black;justify-content:center;overflow:hidden}
-.modern #shell:fullscreen #settings,.modern.compact #settings{display:none}
-.modern #shell:fullscreen #screen,.modern.compact #shell #screen{position:relative;flex:none;width:min(100vw,133.333333dvh);border-radius:0;outline:none}
-@media(max-width:850px){
-.modern #shell{flex-direction:column;gap:14px}
-.modern #screen{flex:none;width:100%;position:sticky;top:0;z-index:2}
-#settings{width:100%;padding:16px}
-#brand strong{font-size:15px}
-#brand a{font-size:12px;text-align:right}
-.modern #brand{height:68px}
+.modern:has(#startMenu[hidden]) #brand{display:none}
+.modern #screen{position:absolute;width:min(100vw,133.333333dvh);overflow:hidden}
+.modern:not(.playing):not(.helping) #screen{width:100%;height:100%;aspect-ratio:auto;background:radial-gradient(ellipse at center,#101c32,#030813 85%)}
+.modern:not(.playing):not(.helping) #canvas{object-fit:cover;mix-blend-mode:screen;opacity:.32}
+.modern .start-menu,#settings{width:min(94%,560px);max-height:100%;padding:16px;overflow:auto;text-align:center;scrollbar-color:#485974 transparent}
+.modern .start-menu{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(94%,430px);height:auto;background:none;max-height:calc(100% - 115px)}
+.modern .start-menu h1{font-size:clamp(18px,3vw,24px);white-space:normal;color:inherit;letter-spacing:.04em}
+#settings{position:relative;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+#settings>*{flex-shrink:0}
+#settings h2{font-size:17px;color:#bacee5;margin:0;font-weight:600}
+#settings.reading{width:min(96%,780px);height:min(92dvh,800px)}
+#settings.reading #heading{order:-1;font-size:14px}
+.modern #reading{position:static;background:none;text-align:left;max-height:48dvh}
+#settings.reading #reading{flex:1;min-height:0;max-height:none}
+#settings.reading #next{line-height:22px}
+.modern #reading>div{padding:10px 6px}
+@media(prefers-reduced-motion:no-preference){
+  .modern #reading>div{animation:appear .32s ease-out}
+  @keyframes appear{from{opacity:0}}
 }
-.modern #shell:has(#startMenu:not([hidden])){justify-content:center}
-.modern #screen:has(#startMenu:not([hidden])){max-width:min(100%,calc((100dvh - 110px)*1.3333))}
-.modern .start-menu{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(390px,90%);height:auto;border:1px solid #394558;border-radius:20px;background:#121a29ee;padding:clamp(10px,3vw,30px)}
-.modern .start-menu h1{font:600 clamp(12px,2vw,18px) system-ui;color:#eef;margin:4px 0 14px}
-.modern .start-menu button{width:100%;padding:11px;border-radius:10px;background:#253246;color:white;font:600 14px system-ui}
-.modern .start-menu button:first-of-type,#settings #next{background:#73e3cd;color:#092321}
-#settings #navigation{display:flex;gap:8px}
-#settings #navigation button{position:static;flex:1;padding:12px}
-#settings button:disabled{opacity:.45;cursor:default}
-.stepper{display:flex;align-items:center;gap:6px;font-size:14px;margin-top:10px}
+#settings button,.modern .start-menu button{font:600 15px Nunito,system-ui;color:inherit;background:#17253be6;border:1px solid #344760;border-radius:14px;padding:11px;cursor:pointer}
+.modern .start-menu button{width:100%;height:auto}
+#settings button:hover,.modern .start-menu button:hover{border-color:#73e3cd}
+#settings button[aria-pressed=true]{background:#163638;color:#87f2dc;border-color:#54cbb4}
+#settings button:disabled{opacity:.5;cursor:default}
+.modern .start-menu button:first-of-type,#settings #next,#settings #guidedPlay,#settings #repeat{background:#73e3cd;color:#092321;font-weight:750}
+#settings #repeat,#settings #navigation button{position:static;transform:none}
+#navigation,#shapes,#colors{display:flex;gap:8px}
+#navigation:not(:has(button:not([hidden]))){display:none}
+#navigation{width:min(100%,330px);margin:auto}
+#navigation button,#shapes button,#colors label{flex:1}
+#settings #preview{width:auto;height:clamp(110px,24dvh,220px);margin:auto;background:none}
+#settings p{margin:10px auto 6px;color:#c1cddd;font-size:15px}
+#shapes button{font:26px Arial;padding:7px 0}
+#paths{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#paths b{display:block;font:22px Arial}
+.stepper,#colors label{display:flex;align-items:center;gap:8px;margin-top:10px}
 .stepper output{margin-left:auto;color:#9decdc}
-.stepper button{width:34px}
-.modern #settings{flex-shrink:0}
-.modern #shell:has(#settings:not([hidden])){align-items:flex-start}
-.modern #screen{position:sticky;top:0}
-.modern #shell:fullscreen,.modern.compact #shell{align-items:center!important}
-@media(max-width:850px){.modern #screen{max-height:65dvh;object-fit:contain}.modern canvas{object-fit:contain}.modern #shell:fullscreen #screen,.modern.compact #screen{max-height:none}}
+#settings .stepper button{width:42px;padding:8px}
+#colors input{margin-left:auto;width:49px;height:36px;cursor:pointer;background:none;border:0}
+#settings [data-action]{background:none;border:none;color:#bfcee3;padding:5px}
+.playing #settings{position:absolute;bottom:10px;display:grid;grid-template-columns:1fr 1fr;background:#091120ed;border-radius:20px;transition:opacity .2s}
+.playing #heading,.playing #settings [data-action]{display:none}
+#live{grid-column:1/-1}
+#settings #progress{margin:0}
+.playing #settings.quiet:not(:focus-visible):not(:has(:focus-visible)){opacity:0;pointer-events:none}
+.modern #shell:fullscreen #settings,.modern.compact #settings{display:none}
+.helping:not(.playing) #settings{visibility:hidden}
+.helping:not(.playing) #settings [data-action=help]{visibility:visible;background:#17253b}
+@media(max-width:520px){
+  #brand strong{display:none}
+  #settings{padding:12px 4px}
+  #settings button{font-size:14px}
+  #colors{gap:16px}
+}
+
 

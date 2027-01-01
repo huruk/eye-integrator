@@ -3,6 +3,28 @@ if (!new URLSearchParams(location.search).has('classic')) {
   document.body.classList.add('modern')
   el('brand').hidden=false
   el('modernLink').hidden=true
+  const settings=el('settings')
+  settings.prepend(el('reading'))
+  el('navigation').before(el('repeat'))
+  const preview=document.createElement('canvas')
+  preview.id='preview'
+  preview.width=preview.height=440
+  el('options').prepend(preview)
+  const brush=preview.getContext('2d')
+  brush.translate(-180,-80)
+  window.drawPreview=()=>{
+    brush.clearRect(180,80,440,440)
+    drawShape(brush)
+  }
+  let hideTimer
+  function reveal(){
+    if(!document.body.classList.contains('playing'))return
+    settings.classList.remove('quiet')
+    clearTimeout(hideTimer)
+    hideTimer=setTimeout(()=>settings.classList.add('quiet'),2200)
+  }
+  document.addEventListener('pointermove',reveal)
+  document.addEventListener('pointerdown',reveal)
   const primary=startMenu.querySelector('[data-action=start]')
   primary.dataset.action='guided'
   primary.textContent='Сеанс с инструкциями'
@@ -50,11 +72,21 @@ if (!new URLSearchParams(location.search).has('classic')) {
   let last
   window.renderControls=()=>{
     const {mode,page,session,shape,rect,passes}=state
-    const key=[state.guided,mode,page,session,shape,passes,state.speed,state.width,rect.r-rect.l,rect.b-rect.t].join('/')
+    const key=[state.help,state.guided,mode,page,session,shape,passes,state.speed,state.width,rect.r-rect.l,rect.b-rect.t].join('/')
     if(key===last)return
     last=key
     const active=['session','split','space'].includes(mode),reading=mode==='intro'
-    el('settings').hidden=mode==='menu'||mode==='fade'
+    const playing=active||mode==='fade'
+    const entering=playing&&!document.body.classList.contains('playing')
+    document.body.classList.toggle('playing',playing)
+    document.body.classList.toggle('helping',state.help)
+    if(entering)reveal()
+    if(!playing){
+      clearTimeout(hideTimer)
+      settings.classList.remove('quiet')
+    }
+    preview.hidden=!shape||mode!=='idle'
+    settings.hidden=mode==='menu'||mode==='fade'
     el('expand').hidden=!active
     el('options').hidden=active
     el('live').hidden=el('stop').hidden=!active
@@ -78,6 +110,8 @@ if (!new URLSearchParams(location.search).has('classic')) {
       }
     }else el('settings').querySelector('[data-action=help]').hidden=false
     el('adjust').hidden=el('colors').hidden=setup&&!shape
+    el('colors').hidden ||= shape===4
+    width.parentElement.hidden=shape===4
     el('live').hidden=mode!=='session'
     el('progress').textContent='Циклы  '+passes+' / '+(session===2?42:21)
     speed.value=state.speed

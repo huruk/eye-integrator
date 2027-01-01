@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сравнение трёх макетов</title>
+<style>
+body{margin:20px auto;padding:0 12px;max-width:960px;background:#080f1b;color:#eef6ff;font:16px system-ui}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+button{flex:1;min-width:150px;border:1px solid #385265;border-radius:12px;padding:13px;background:#152637;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#86ead7;color:#09212b}
+iframe{border:0;width:100%;height:620px}
+p{color:#b5cad9;line-height:1.5}
+</style>
+<nav aria-label="Макеты">
+<button>1 · Единая сцена</button><button>2 · Нижняя панель</button><button>3 · Страница</button>
+</nav>
+<p id="desc"></p>
+<iframe title="Предпросмотр сеанса"></iframe>
+<script>
+const buttons=[...document.querySelectorAll('button')]
+function show(i){
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ document.querySelector('#desc').textContent=[
+ 'Текст и кнопка в центре. Настройки появляются на месте текста.',
+ 'Текст и фигура остаются в центре. Действия собраны вдоль нижнего края.',
+ 'Текст выровнен слева. Настройки встроены в страницу под инструкцией.'
+ ][i]
+ document.querySelector('iframe').src='session-concepts.html?variant='+i
+ history.replaceState(null,'','#'+(i+1))
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i))
+show(['#2','#3'].includes(location.hash)?Number(location.hash.slice(1))-1:0)
+</script>
+</html>

@@ -22,13 +22,13 @@
           height="600"
           aria-label="Интегратор движения глаз"
         ></canvas>
+        <article id="reading" hidden tabindex="0" aria-live="polite"></article>
         <button id="interrupt" data-action="interrupt" hidden>Прервать</button>
         <button id="repeat" data-action="repeat" hidden>Вернуться к сеансам</button>
         <section id="startMenu" class="start-menu">
           <h1>ИНТЕГРАТОР ДВИЖЕНИЯ ГЛАЗ</h1>
           <button data-action="start">СТАРТ</button
-          ><button data-action="sessions">СЕАНСЫ</button
-          ><button data-action="exit">ВЫХОД</button>
+          ><button data-action="sessions">СЕАНСЫ</button>
         </section>
         <nav id="bar" class="bar" hidden>
           <button data-menu="shape">Выбор фигуры</button
@@ -37,7 +37,7 @@
           ><button data-menu="size">Выбор размера</button
           ><button data-menu="session">Выбор сеанса</button
           ><button data-action="help">Справка</button
-          ><button data-action="exit">Выход</button>
+          ><button data-action="exit">В меню</button>
         </nav>
         <div id="popup" class="popup" hidden></div>
         <input id="lineColor" type="color" value="#ffffff" hidden /><input

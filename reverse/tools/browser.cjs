@@ -14,17 +14,32 @@ const assert = require("node:assert/strict");
     for (const width of [1280,390]) {
       await p.setViewportSize({width,height:850})
       await p.click('[data-action=guided]')
+      let nextBox
+      async function clickNext(){
+        const next=p.locator('#next')
+        await next.waitFor()
+        const box=await next.boundingBox()
+        nextBox ??= box
+        assert.deepEqual(box,nextBox,'Next must stay in place')
+        await next.click()
+      }
       for(let n=1;n<=4;n++){
         for(let i=0;i<(n===1?8:3);i++){
           await p.waitForSelector('#next')
           assert.deepEqual(await p.locator('#settings button:visible').evaluateAll(bs=>bs.map(b=>b.id)),['next'])
-          await p.click('#next')
+          await clickNext()
         }
         await p.waitForSelector('#guidedPlay')
         assert(await p.isHidden('#paths'))
         if(n===1){
           assert(await p.isDisabled('#guidedPlay'))
           await p.click('#shapes button:nth-child(3)')
+          await p.fill('#fillColor','#abcdef')
+          await p.fill('#lineColor','#ff9933')
+          assert.deepEqual(await p.evaluate(()=>{
+            const c=document.querySelector('#preview').getContext('2d')
+            return [220,290].map(x=>Array.from(c.getImageData(x,220,1,1).data))
+          }),[[171,205,239,255],[255,153,51,255]])
         }else await p.click('#guidedPlay')
         await p.keyboard.press(String(n%4+1))
         assert(await p.evaluate(()=>state.mode==='idle'&&state.shape===3))
@@ -32,11 +47,11 @@ const assert = require("node:assert/strict");
         await p.waitForFunction(n=>state.session===n,n)
         await p.click('#stop')
       }
-      for(let i=0;i<3;i++)await p.click('#next')
+      for(let i=0;i<3;i++)await clickNext()
       await p.waitForFunction(()=>state.mode==='space')
       await p.click('#stop')
       await p.waitForSelector('#repeat')
-      for(let i=0;i<6;i++)await p.click('#next')
+      for(let i=0;i<6;i++)await clickNext()
       await p.waitForSelector('#startMenu')
       await p.click('[data-action=sessions]')
       await p.click('#shapes button:nth-child(3)')
@@ -74,6 +89,30 @@ const assert = require("node:assert/strict");
     const traces=[]
     for(const suffix of ['', '?classic']){
       await p.goto(pathToFileURL('dist/index.html').href+suffix)
+      await p.evaluate(()=>{
+        showApp(false)
+        for(const n of [1,3]){
+          selectShape(3)
+          startSession(n)
+          draw()
+          const box=canvas.getBoundingClientRect()
+          if(Math.abs(box.width*3-box.height*4)>1 || box.left<-.1 || box.top<-.1)throw Error('viewport')
+          const r=state.rect
+          const margin=n===1?100:0
+          for(let i=0;i<470+margin;i++)tick()
+          if(r.r!==-margin)throw Error('left edge')
+          tick()
+          if(r.r!==-margin-1 || (n===3 && r.b>=0))throw Error('left turn')
+          tick()
+          if(r.r!==-margin)throw Error('left return')
+          for(let i=0;i<941+2*margin;i++)tick()
+          if(r.l!==801+margin || (n===3 && r.t<=600))throw Error('right turn')
+          tick()
+          if(r.l!==800+margin)throw Error('right return')
+          interrupt()
+        }
+      })
+      await p.reload()
       traces.push(await p.evaluate(()=>{
         const log=[]
         const record=()=>log.push([state.mode,state.page,state.session,state.shape,state.rect.l,state.rect.t,state.speed,state.passes])
