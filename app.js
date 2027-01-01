@@ -685,7 +685,7 @@ fillColor.oninput = (e) => {
   draw();
 };
 document.addEventListener("keydown", (e) => {
-  if(e.target.id==="language")return;
+  if(e.target.id==="language" || e.target.closest('#research'))return;
   if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
   if(e.key==="Enter"&&["session","space","split"].includes(state.mode)&&!e.target.closest("#settings button")){
     e.preventDefault();

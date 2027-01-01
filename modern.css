@@ -24,6 +24,17 @@ body .start-menu{justify-content:center}
 .modern #bar{display:none!important}
 .modern #brand{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:10px;padding:16px 4%;z-index:2;background:none}
 #brand svg{color:#73e3cd}
+.modern #researchLink{background:transparent;border-color:transparent;color:#bdd3e8;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#research{width:min(92vw,640px);max-height:88dvh;padding:0 24px 16px;background:#101c30;color:#eaf2fc;border:1px solid #344760;border-radius:20px;line-height:1.5;overscroll-behavior:contain}
+#research::backdrop{background:#030813cb}
+#research form{position:sticky;top:0;background:#101c30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
+#research h2{font-size:21px;margin:0}
+#research button{flex:none;width:42px;height:42px;border-radius:50%;background:#203550;color:inherit;border:none;font-size:24px;cursor:pointer}
+#research ol{list-style:none;padding:0}
+#research li{border-top:1px solid #344760;padding:14px 0 6px}
+#research a{color:#85eed8;font-weight:700;text-underline-offset:3px}
+#research small{display:block;color:#b9cddd;margin-top:4px}
+#research p{margin:6px 0 10px}
 #language{font:600 14px Nunito,system-ui;color:#edf4ff;background:#142237;border:1px solid #40536b;border-radius:12px;padding:8px;cursor:pointer}
 #settings #sessionHint{white-space:pre-line}
 @media(max-width:720px){#brand strong{display:none}}

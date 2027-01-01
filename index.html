@@ -34,6 +34,7 @@
           <h1>ИНТЕГРАТОР ДВИЖЕНИЯ ГЛАЗ</h1>
           <button data-action="start">СТАРТ</button
           ><button data-action="sessions">СЕАНСЫ</button>
+          <button hidden id="researchLink" aria-haspopup="dialog" aria-controls="research"></button>
         </section>
         <nav id="bar" class="bar" hidden>
           <button data-menu="shape">Выбор фигуры</button
@@ -77,11 +78,17 @@
         <button data-action="exit">Главное меню</button>
       </aside>
     </main>
+    <dialog id="research" aria-labelledby="researchTitle">
+      <form method="dialog"><h2 id="researchTitle"></h2><button autofocus>×</button></form>
+      <p></p>
+      <ol></ol>
+    </dialog>
     <a id="modernLink" href="./index.html">Современный вид</a>
     <script src="texts.js"></script>
     <script src="app.js"></script>
     <script src="locales.js"></script>
     <script src="instructions.js"></script>
+    <script src="research.js"></script>
     <script src="modern.js"></script>
   </body>
 </html>

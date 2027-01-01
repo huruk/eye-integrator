@@ -17,6 +17,13 @@ const assert = require("node:assert/strict");
       await p.reload()
       assert.equal(await p.getAttribute('html','lang'),code)
       assert.equal(await p.textContent('[data-action=guided]'),title)
+      await p.click('#researchLink')
+      assert.equal(await p.locator('#research[open] a[href^="https://"][target="_blank"]').count(),4)
+      assert(await p.evaluate(()=>document.querySelector('#research').scrollWidth<=document.querySelector('#research').clientWidth))
+      if(code==='es')await p.tap('#research button')
+      else await p.keyboard.press('Escape')
+      await p.waitForSelector('#research',{state:'hidden'})
+      assert(await p.isVisible('#startMenu'))
       await p.evaluate(async code=>{
         await document.fonts.ready
         if(instructions.length!==introPages.length)throw Error('translation count')

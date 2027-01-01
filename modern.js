@@ -306,6 +306,7 @@ if (!new URLSearchParams(location.search).has('classic')) {
     if(!Object.hasOwn(uiLanguages,code))code='ru'
     ui=uiLanguages[code]
     document.documentElement.lang=language.value=code
+    localizeResearch(code)
     language.setAttribute('aria-label',ui.language)
     document.title=el('brand').querySelector('strong').textContent=ui.title
     canvas.setAttribute('aria-label',ui.title)
