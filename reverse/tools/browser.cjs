@@ -181,10 +181,14 @@ const assert = require("node:assert/strict");
         const original=ctx.drawImage.bind(ctx)
         let flashes=0
         ctx.drawImage=(...args)=>{flashes++;original(...args)}
-        for(const ms of [0,10000,11000,12000,13000,14000,15000,180000])drawSpace(state.spaceStart+ms)
+        advanceClock(0)
+        for(const t of [0,600,659,660,661,662,663,664,665,10859]){
+          advanceClock(t*1000/60)
+          drawSpace()
+        }
         ctx.drawImage=original
         if(flashes!==12||state.mode!=='space')throw Error('flash cadence '+flashes)
-        drawSpace(state.spaceStart+181000)
+        advanceClock(181000)
         if(state.page!==25||state.mode!=='intro')throw Error('space timeout')
         draw()
         document.querySelector('#repeat').click()
@@ -201,6 +205,43 @@ const assert = require("node:assert/strict");
     }
     assert.deepEqual(traces[0],traces[1])
     console.log('Matching checkpoints',traces[0].length)
+    await p.evaluate(()=>{
+      showApp(false)
+      selectShape(3)
+      startSession(1)
+      advanceClock(0)
+      advanceClock(25)
+      if(state.rect.l!==329 || renderRect().l!==329.5)throw Error('interpolation')
+      document.dispatchEvent(new Event('visibilitychange'))
+      advanceClock(60025)
+      if(clock.steps!==1 || renderRect().l!==329.5)throw Error('hidden time advanced')
+      advanceClock(60050)
+      if(clock.steps!==3)throw Error('resume')
+      interrupt()
+
+      // Sample complete trajectories with synthetic display timestamps.
+      for(const n of [1,2,3,4]){
+        const total=[0,46823,4716,37683,45300][n]
+        const effect=[0,0,251,0,254][n]
+        let baseline
+        for(const hz of [60,30,90,120,144]){
+          selectShape(n===4?4:3)
+          startSession(n)
+          const samples=[]
+          for(let frame=0;frame<=Math.ceil((total+effect)*hz/60);frame++){
+            advanceClock(frame*1000/hz)
+            const expected=Math.floor(frame*60/hz)
+            if(clock.steps!==expected)throw Error('clock drift '+hz+' Hz at '+frame)
+            const mode=expected<total?'session':expected>=total+effect?'intro':n===2?'split':'fade'
+            if(state.mode!==mode)throw Error('transition '+n+' at '+expected+' steps, '+hz+' Hz')
+            if(frame%hz===0)samples.push([state.rect.l,state.rect.t,state.rect.r,state.rect.b,state.passes,state.speed])
+          }
+          baseline ??= JSON.stringify(samples)
+          if(JSON.stringify(samples)!==baseline)throw Error('trajectory '+n+' at '+hz+' Hz')
+        }
+      }
+    })
+    console.log('Timing OK: 30, 60, 90, 120, 144 Hz')
     assert.deepEqual(errors, []);
     console.log("OK", await p.evaluate(() => introPages.map((p) => p.length)));
   } finally {

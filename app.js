@@ -113,8 +113,8 @@ function navigate(d) {
     if(d<0) state.page=23;
     else {
       state.mode="space";
-      state.spaceStart=performance.now();
-      state.flashFrame=0;
+      state.spaceTicks=0;
+      state.restartClock=true;
       popup.hidden=true;
     }
   }
@@ -199,6 +199,7 @@ function startSession(n) {
   const r = state.rect;
   state.session = n;
   state.mode = "session";
+  state.restartClock = true;
   state.passes = 0;
   state.paused = false;
   state.saved = { ...r };
@@ -397,10 +398,8 @@ function endSpace(){
   state.page=25;
   state.mode="intro";
 }
-function drawSpace(now){
-  const elapsed=Math.floor((now-state.spaceStart)/1000)*1000;
-  if(elapsed>180000){endSpace();return}
-  if(elapsed<10000){
+function drawSpace(){
+  if(state.spaceTicks<10*STEP_HZ){
     ctx.save();
     ctx.strokeStyle=ctx.fillStyle="#fff";
     ctx.lineWidth=1;
@@ -412,11 +411,15 @@ function drawSpace(now){
     lines.splice(4,0,lines[2]);
     lines.forEach((line,i)=>ctx.fillText(line.trim(),440,230+20*i,355));
     ctx.restore();
-  }else if(elapsed>10000 && state.flashFrame++%5===0){
-    for(let i=0;i<6;i++){
-      const sprite=images[["explose","explose1","explose2"][i%3]];
-      ctx.drawImage(sprite,Math.floor(Math.random()*800),Math.floor(Math.random()*600),5,5);
+  }else if(state.spaceTicks>=11*STEP_HZ && state.spaceTicks%5===0){
+    if(state.flashTick!==state.spaceTicks){
+      state.flashTick=state.spaceTicks;
+      state.flashes=Array.from({length:6},()=>[Math.floor(Math.random()*800),Math.floor(Math.random()*600)]);
     }
+    state.flashes.forEach(([x,y],i)=>{
+      const sprite=images[["explose","explose1","explose2"][i%3]];
+      ctx.drawImage(sprite,x,y,5,5);
+    });
   }
 }
 function interrupt(){
@@ -432,10 +435,9 @@ function polygon(points, ctx) {
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
 }
-function drawShape(ctx = canvas.getContext("2d")) {
+function drawShape(ctx = canvas.getContext("2d"), r = state.rect) {
   if (!state.shape) return;
-  const r = state.rect,
-    w = r.r - r.l,
+  const w = r.r - r.l,
     h = r.b - r.t,
     cx = (r.l + r.r) / 2,
     cy = (r.t + r.b) / 2;
@@ -462,7 +464,17 @@ function drawShape(ctx = canvas.getContext("2d")) {
     ctx.restore();
     return;
   }
-  if (state.shape >= 5) polygon(currentPoints(), ctx);
+  if (state.shape >= 5) {
+    const points=currentPoints();
+    if(r!==state.rect){
+      const before=vertices(clock.previous,state.shape);
+      points.forEach((point,i)=>{
+        point[0]=blend(before[i][0],point[0]);
+        point[1]=blend(before[i][1],point[1]);
+      });
+    }
+    polygon(points, ctx);
+  }
   if (window.paintShape) return window.paintShape(ctx, cx, cy, w, h);
   ctx.drawImage(
     state.shape === 5 ? images.oreolt : images.oreol,
@@ -506,7 +518,7 @@ function renderReading(visible){
   article.replaceChildren(body);
   article.scrollTop=0;
 }
-function draw() {
+function draw(rect = state.rect, drift = 0) {
   ctx.clearRect(0, 0, 800, 600);
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, 800, 600);
@@ -519,15 +531,15 @@ function draw() {
   document.getElementById("repeat").hidden=!(reading && state.page===25 && state.lastShape);
   if(state.mode==="split")drawSplit();
   else if (state.session === 2) {
-    const zoom = 1200 + 6 * (state.rect.t - state.saved.t);
+    const zoom = 1200 + 6 * (rect.t - state.saved.t);
     ctx.save();
     ctx.translate(400, 300);
-    if (state.rotate) ctx.rotate((state.rect.t * Math.PI) / 180);
+    if (state.rotate) ctx.rotate((rect.t * Math.PI) / 180);
     ctx.drawImage(images.morestar, -zoom, -zoom, 2 * zoom, 2 * zoom);
     ctx.restore();
   } else
     for (const p of stars) {
-      p[0] = (p[0] + 800 + p[3]) % 800;
+      p[0] = (p[0] + 800 + p[3]*drift) % 800;
       ctx.drawImage(
         images.star,
         (p[2] % 8) * 16,
@@ -542,9 +554,9 @@ function draw() {
     }
   if (["session","fade","space"].includes(state.mode)) window.tintStars?.(ctx);
   renderReading(reading && !state.help && !state.helpHeight);
-  if(state.mode==="space")drawSpace(performance.now());
+  if(state.mode==="space")drawSpace();
   if (state.mode === "idle" && window.drawPreview) window.drawPreview();
-  else if (state.mode !== "split") drawShape(ctx);
+  else if (state.mode !== "split") drawShape(ctx, rect);
   state.helpHeight = state.help
     ? Math.min(400, (state.helpHeight || 0) + 20)
     : Math.max(0, (state.helpHeight || 0) - 20);
@@ -567,11 +579,42 @@ function draw() {
     ctx.textBaseline = "alphabetic";
   }
 }
-function frame() {
-
-  tick();
-  draw();
-  advanceEffect();
+// Logical steps are independent of display refresh. Only the renderer sees fractions.
+const STEP_HZ = 60;
+const clock = {last:null, fraction:0, previous:null, steps:0};
+function blend(a,b){return a+(b-a)*clock.fraction}
+function renderRect(){
+  if(state.mode!=="session" || !clock.previous || state.restartClock)return state.rect;
+  const a=clock.previous,b=state.rect;
+  return {l:blend(a.l,b.l),r:blend(a.r,b.r),t:blend(a.t,b.t),b:blend(a.b,b.b)};
+}
+function advanceClock(now){
+  if(state.restartClock){
+    state.restartClock=false;
+    Object.assign(clock,{last:null,fraction:0,previous:null,steps:0});
+  }
+  const drift=clock.last===null ? 0 : Math.max(0,now-clock.last)*STEP_HZ/1000;
+  clock.last=now;
+  clock.fraction+=drift;
+  while(clock.fraction>=1-1e-9){
+    clock.fraction=Math.max(0,clock.fraction-1);
+    clock.steps++;
+    clock.previous=null;
+    if(state.mode==="session"){
+      clock.previous={...state.rect};
+      tick();
+    }else if(state.mode==="space"){
+      if(++state.spaceTicks>=181*STEP_HZ)endSpace();
+    }else advanceEffect();
+  }
+  return drift;
+}
+document.addEventListener("visibilitychange",()=>{clock.last=null});
+function frame(now) {
+  if(!document.hidden){
+    const drift=advanceClock(now);
+    draw(renderRect(),drift);
+  }
   requestAnimationFrame(frame);
 }
 document.addEventListener("click", (e) => {
