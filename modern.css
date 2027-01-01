@@ -65,6 +65,7 @@ body .start-menu{justify-content:center}
 .stepper output{margin-left:auto;color:#9decdc}
 #settings .stepper button{width:42px;padding:8px}
 #colors input{margin-left:auto;width:49px;height:36px;cursor:pointer;background:none;border:0}
+#colors[inert],#adjust .stepper[inert]{opacity:.4}
 #settings [data-action]{background:none;border:none;color:#bfcee3;padding:5px}
 .playing #settings{position:absolute;bottom:10px;display:grid;grid-template-columns:1fr 1fr;background:#091120ed;border-radius:20px;transition:opacity .2s}
 .playing #heading,.playing #settings [data-action]{display:none}

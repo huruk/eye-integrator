@@ -147,8 +147,9 @@ function resetRect() {
   state.rect = { l: 330, t: 230, r: 470, b: 370 };
   state.saved = { l: 330, t: 230 };
 }
-function showApp(instructions = true, guided = false) {
+function showApp(instructions = true, guided = false, freeChoice = false) {
   state.guided = guided;
+  state.freeChoice = freeChoice;
   startMenu.hidden = true;
   bar.hidden = false;
   state.mode = instructions ? "intro" : "idle";
@@ -157,6 +158,7 @@ function showApp(instructions = true, guided = false) {
 }
 function exitApp() {
   state.guided = false;
+  state.freeChoice = false;
   state.help = false;
   state.helpHeight = 0;
   if (state.session) state.rect = { ...state.saved };
@@ -371,11 +373,11 @@ function finishSession(manual = false) {
     state.alpha = 255;
     return;
   }
-  state.page = [0, 9, 13, 17, 21][state.session];
-  state.mode = "intro";
+  if (!state.freeChoice) state.page = [0, 9, 13, 17, 21][state.session];
+  state.mode = state.freeChoice ? "idle" : "intro";
   state.session = 0;
   state.speed = 0;
-  state.shape = 0;
+  state.shape = state.freeChoice ? state.lastShape : 0;
   state.rect = { ...state.saved };
 }
 // 0045D514, clockwise from north.
@@ -455,10 +457,13 @@ function drawShape(ctx = canvas.getContext("2d")) {
   if (state.shape === 4) {
     ctx.save();
     if (state.mode === "fade") ctx.globalAlpha = state.alpha / 255;
-    ctx.drawImage(images.cloud, r.l, r.t, w, h);
+    if (window.paintCloud) window.paintCloud(ctx, cx, cy, w, h);
+    else ctx.drawImage(images.cloud, r.l, r.t, w, h);
     ctx.restore();
     return;
   }
+  if (state.shape >= 5) polygon(currentPoints(), ctx);
+  if (window.paintShape) return window.paintShape(ctx, cx, cy, w, h);
   ctx.drawImage(
     state.shape === 5 ? images.oreolt : images.oreol,
     r.l - 50,
@@ -466,7 +471,6 @@ function drawShape(ctx = canvas.getContext("2d")) {
     w + 100,
     h + 100,
   );
-  if (state.shape >= 5) polygon(currentPoints(), ctx);
   ctx.fill();
   if (state.width) ctx.stroke();
 }
@@ -536,6 +540,7 @@ function draw() {
         16,
       );
     }
+  if (["session","fade","space"].includes(state.mode)) window.tintStars?.(ctx);
   renderReading(reading && !state.help && !state.helpHeight);
   if(state.mode==="space")drawSpace(performance.now());
   if (state.mode === "idle" && window.drawPreview) window.drawPreview();
@@ -578,7 +583,7 @@ document.addEventListener("click", (e) => {
   }
   if(action==="guided")showApp(true,true);
   if (action === "start") showApp(true);
-  if (action === "sessions") showApp(false);
+  if (action === "sessions") showApp(false, false, e.target.dataset.freeChoice === "true");
   if (action === "exit") exitApp();
   if (action === "help") {
     state.help = !state.help;

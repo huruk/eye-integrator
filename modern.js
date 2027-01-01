@@ -3,6 +3,51 @@ if (!new URLSearchParams(location.search).has('classic')) {
   document.body.classList.add('modern')
   el('brand').hidden=false
   el('modernLink').hidden=true
+  // Match the start screen without dimming the moving figure or the space flashes.
+  const sky=ctx.createRadialGradient(0,0,0,0,0,Math.SQRT2)
+  sky.addColorStop(0,'#18294a')
+  sky.addColorStop(.85,'#040c1c')
+  window.tintStars=brush=>{
+    brush.save()
+    brush.globalAlpha=.68
+    brush.translate(400,300)
+    brush.scale(400,300)
+    brush.fillStyle=sky
+    brush.fillRect(-1,-1,2,2)
+    brush.restore()
+  }
+  window.paintShape=(brush,x,y,w,h)=>{
+    // The engine has already traced the exact path, including off-screen vertices.
+    brush.save()
+    brush.shadowColor=(state.width?state.line:state.fill)+'66'
+    brush.shadowBlur=Math.min(34,Math.abs(w)*.22)
+    brush.fill()
+    brush.shadowBlur=0
+    brush.save()
+    brush.clip()
+    brush.translate(x,y)
+    brush.scale(w,h)
+    const light=brush.createRadialGradient(-.28,-.4,0,-.28,-.4,.48)
+    light.addColorStop(0,'#ffffff52')
+    light.addColorStop(.55,'#ffffff20')
+    light.addColorStop(1,'#ffffff00')
+    brush.fillStyle=light
+    brush.fillRect(-.5,-.5,1,1)
+    brush.restore()
+    if(state.width)brush.stroke()
+    brush.restore()
+  }
+  window.paintCloud=(brush,x,y,w,h)=>{
+    brush.translate(x,y)
+    brush.scale(w,h)
+    const mist=brush.createRadialGradient(-.05,-.06,0,0,0,.5)
+    mist.addColorStop(0,'#fffaff')
+    mist.addColorStop(.32,'#dedcf9ee')
+    mist.addColorStop(.65,'#91c2f59c')
+    mist.addColorStop(1,'#519aff00')
+    brush.fillStyle=mist
+    brush.fillRect(-.5,-.5,1,1)
+  }
   const settings=el('settings')
   settings.prepend(el('reading'))
   el('navigation').before(el('repeat'))
@@ -28,7 +73,9 @@ if (!new URLSearchParams(location.search).has('classic')) {
   const primary=startMenu.querySelector('[data-action=start]')
   primary.dataset.action='guided'
   primary.textContent='Сеанс с инструкциями'
-  startMenu.querySelector('[data-action=sessions]').textContent='Свободный выбор'
+  const freeChoice=startMenu.querySelector('[data-action=sessions]')
+  freeChoice.textContent='Свободный выбор'
+  freeChoice.dataset.freeChoice='true'
   el('guidedPlay').onclick=()=>{
     if(!state.shape && state.page!==guidedPages[0])selectShape(state.lastShape)
     else startSession(guidedSession())
@@ -36,8 +83,8 @@ if (!new URLSearchParams(location.search).has('classic')) {
   el('navigation').append(el('back'),el('next'))
   for(const [name,n] of menus.shape){
     const b=document.createElement('button')
-    b.title=name
-    b.setAttribute('aria-label',name)
+    b.title=n===4?'Облако':name
+    b.setAttribute('aria-label',b.title)
     b.textContent=['','□','▢','○','☁','△','⬡'][n]
     b.onclick=()=>selectShape(n)
     el('shapes').append(b)
@@ -110,8 +157,7 @@ if (!new URLSearchParams(location.search).has('classic')) {
       }
     }else el('settings').querySelector('[data-action=help]').hidden=false
     el('adjust').hidden=el('colors').hidden=setup&&!shape
-    el('colors').hidden ||= shape===4
-    width.parentElement.hidden=shape===4
+    el('colors').inert=width.parentElement.inert=shape===4
     el('live').hidden=mode!=='session'
     el('progress').textContent='Циклы  '+passes+' / '+(session===2?42:21)
     speed.value=state.speed

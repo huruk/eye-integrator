@@ -36,6 +36,14 @@ const assert = require("node:assert/strict");
           await p.click('#shapes button:nth-child(3)')
           await p.fill('#fillColor','#abcdef')
           await p.fill('#lineColor','#ff9933')
+          const layout=()=>p.locator('#preview,#shapes,#adjust,#colors,#guidedPlay')
+            .evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()))
+          const circleLayout=await layout()
+          await p.click('#shapes button[title="Облако"]')
+          assert.deepEqual(await layout(),circleLayout)
+          assert.equal(await p.locator('#colors[inert],#adjust .stepper[inert]').count(),2)
+          await p.click('#shapes button:nth-child(3)')
+          assert.deepEqual(await layout(),circleLayout)
           assert.deepEqual(await p.evaluate(()=>{
             const c=document.querySelector('#preview').getContext('2d')
             return [220,290].map(x=>Array.from(c.getImageData(x,220,1,1).data))
@@ -59,8 +67,23 @@ const assert = require("node:assert/strict");
       await p.click('#expand')
       await p.waitForSelector('#settings',{state:'hidden'})
       await p.keyboard.press('Enter')
-      await p.waitForSelector('#next')
-      assert(await p.evaluate(()=>state.mode==='intro'&&state.page===17&&document.body.scrollWidth<=innerWidth))
+      await p.waitForSelector('#paths')
+      assert(await p.evaluate(()=>state.mode==='idle'&&state.shape===3&&document.body.scrollWidth<=innerWidth))
+      await p.evaluate(()=>{
+        for(const n of [1,2,3,4]){
+          if(n===4)selectShape(4)
+          const shape=state.shape
+          const rect=JSON.stringify(state.rect)
+          startSession(n)
+          for(let i=0;state.mode==='session'&&i<60000;i++)tick()
+          if(n===2&&state.mode!=='split'||n===4&&state.mode!=='fade')throw Error('missing effect')
+          for(let i=0;i<300&&['split','fade'].includes(state.mode);i++)advanceEffect()
+          draw()
+          if(state.mode!=='idle'||state.session||state.shape!==shape||JSON.stringify(state.rect)!==rect||
+            !article.hidden||!document.querySelector('#next').hidden||document.querySelector('#paths').hidden)
+            throw Error('free choice return '+n)
+        }
+      })
       await p.keyboard.press('Escape')
     }
     await p.setViewportSize({width:800,height:600})

@@ -2,6 +2,8 @@
 
 See the [Russian functional specification](original.ru.md) for the complete user journey, requirement IDs, evidence limits and links to these scenarios.
 
+The [Russian reading list on EMI and EMDR](references.ru.md) provides background on the methods and explains the limits of applying these studies to the program.
+
 This is a reconstruction of the supplied Delphi program. Treat it as a description of observable behaviour, including quirks. The original authors' intent, clinical claims and web-specific design decisions are outside its scope.
 
 | Feature | What to look up | Evidence |
