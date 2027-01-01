@@ -52,7 +52,7 @@ Feature: Direction, acceleration and completion in the Delphi engine
     Then the path reverses to right, down, left, up
     And movement ends when the counter is 21 and the left edge exceeds its starting value
 
-  @quirk
+  @legacy_bug @BUG-001
   Scenario: Polygon vertices stop following the frame
     Given a triangle or hexagon is moving in session 4
     When perimeter direction reverses

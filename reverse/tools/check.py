@@ -49,6 +49,7 @@ for w,h,shape in [(142,138,5),(142,138,6)]+cases:
         cpu.mem_write(0x470400+a,b'\x01')
     cpu.mem_write(0x4705ac,bytes([shape]))
     digest=hashlib.sha256()
+    reversal=None
     for frame in range(1,60001):
         cpu.reg_write(UC_X86_REG_EAX,0)
         cpu.reg_write(UC_X86_REG_ESP,0x300000)
@@ -57,7 +58,20 @@ for w,h,shape in [(142,138,5),(142,138,6)]+cases:
         assert cpu.reg_read(UC_X86_REG_EIP)==0x500000
         if cpu.reg_read(UC_X86_REG_ESP)!=0x300004: break
         digest.update(cpu.mem_read(0x470530,16)+cpu.mem_read(0x470510,8))
-        if shape>=5: digest.update(cpu.mem_read(0x4705b8,24) if shape==5 else cpu.mem_read(0x4705e8,48))
+        if shape>=5:
+            points=cpu.mem_read(0x4705b8,24) if shape==5 else cpu.mem_read(0x4705e8,48)
+            if num==4 and cpu.mem_read(0x4704ed,1)==b'\x00':
+                # BUG-001: verify the Delphi freeze before deriving the web expectation.
+                left,top=struct.unpack('<ii',cpu.mem_read(0x470530,8))
+                if reversal is None:
+                    reversal=left,top,bytes(points)
+                x0,y0,frozen=reversal
+                assert points==frozen, ('Delphi polygon changed after reversal',frame)
+                points=b''.join(struct.pack('<ii',px+left-x0,py+top-y0)
+                                for px,py in struct.iter_unpack('<ii',frozen))
+            digest.update(points)
+    if shape>=5 and num==4:
+        assert reversal is not None and frame<60000
     results.append(f'{num} {frame} {digest.hexdigest()}')
  actual=subprocess.check_output(['node','reverse/tools/test.cjs',str(w),str(h),str(shape)],text=True).splitlines()
  assert actual==results,(w,h,actual,results)

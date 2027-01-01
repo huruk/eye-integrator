@@ -1,5 +1,7 @@
 # Eye Integrator behaviour specification
 
+See the [Russian functional specification](original.ru.md) for the complete user journey, requirement IDs, evidence limits and links to these scenarios.
+
 This is a reconstruction of the supplied Delphi program. Treat it as a description of observable behaviour, including quirks. The original authors' intent, clinical claims and web-specific design decisions are outside its scope.
 
 | Feature | What to look up | Evidence |
@@ -16,6 +18,7 @@ Comments in the features identify routines and addresses in the [form handlers](
 - `@static` marks 37 examples derived by reading the original code. These are reviewable acceptance criteria without step implementations. A difference from the web application may be intentional, such as Escape returning to the menu.
 - `@trace @automated` marks seven examples with four assertions each. Expected terminal ticks come from earlier emulation of the Delphi machine code. The [steps](steps/motion.py) run the current JavaScript through the [Node harness](../reverse/tools/test.cjs). The harness stops at entry to the ending effect. A matching count alone cannot establish a matching path.
 - `@quirk` flags behaviour worth preserving when refactoring. For example, A and S each call the resize handler twice, with a fresh bounds check on each call.
+- `@legacy_bug` records original behaviour deliberately corrected in both web modes. For [BUG-001](original.ru.md), the triangle and hexagon examples in session 4 also check that every vertex keeps its offset from the frame on every movement tick. The EXE comparison verifies the original freeze separately and translates the frozen vertices by the frame displacement for the web expectation.
 
 ## Run the executable subset
 

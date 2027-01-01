@@ -1,4 +1,6 @@
 #modernLink{position:fixed;right:12px;top:10px;color:#aaa;font:13px Arial}
+#settings.reading [data-action=exit]{display:none}
+#settings #guidedPlay{background:#73e3cd;color:#092321;font-weight:700;padding:14px 0}
 .modern{background:#0c1018;color:#eff4fc;font:15px system-ui;overflow:auto}
 .modern #bar{display:none!important}
 .modern #brand,.modern #shell{display:flex;width:min(1190px,94%);margin:auto;align-items:center;gap:24px}

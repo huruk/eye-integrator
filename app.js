@@ -112,8 +112,16 @@ const layouts = {
   20: [200, 30, 20],
   21: [210, 190, 50],
 };
+const guidedPages = [8, 12, 16, 20];
+function guidedSession() {
+  return state.guided ? guidedPages.indexOf(state.page) + 1 : 0;
+}
 function navigate(d) {
   if(state.mode!=="intro")return;
+  if(state.guided){
+    if(d<0 || guidedSession())return;
+    if(state.page===introPages.length-1)return exitApp();
+  }
   state.page = Math.max(0, state.page + d);
   if(state.page===24){
     if(d<0) state.page=23;
@@ -129,6 +137,7 @@ function navigate(d) {
 document.querySelector("#next").onclick = () => navigate(1);
 document.querySelector("#back").onclick = () => navigate(-1);
 const state = {
+  guided: false,
   mode: "menu",
   page: 0,
   shape: 0,
@@ -152,7 +161,8 @@ function resetRect() {
   state.rect = { l: 330, t: 230, r: 470, b: 370 };
   state.saved = { l: 330, t: 230 };
 }
-function showApp(instructions = true) {
+function showApp(instructions = true, guided = false) {
+  state.guided = guided;
   startMenu.hidden = true;
   bar.hidden = false;
   state.mode = instructions ? "intro" : "idle";
@@ -160,6 +170,7 @@ function showApp(instructions = true) {
   draw();
 }
 function exitApp() {
+  state.guided = false;
   state.help = false;
   state.helpHeight = 0;
   if (state.session) state.rect = { ...state.saved };
@@ -194,6 +205,7 @@ function changeWidth(delta) {
   state.width = Math.max(0, state.width + (delta > 0 ? 2 : -1));
 }
 function startSession(n) {
+  if(state.guided && (state.mode!=="idle" || guidedSession()!==n))return;
   if (!state.shape) return;
   state.lastShape=state.shape;
   const r = state.rect;
@@ -242,9 +254,7 @@ function vertices(r, shape) {
       ];
 }
 function currentPoints() {
-  return state.session === 4 && !state.left
-    ? state.turnPoints
-    : vertices(state.rect, state.shape);
+  return vertices(state.rect, state.shape);
 }
 function tick() {
   if (state.mode !== "session" || state.paused || state.speed === 0) return;
@@ -357,7 +367,6 @@ function tick() {
       }
     }
     if (first && state.passes === 10 && r.l < state.saved.l) {
-      state.turnPoints = vertices(r, state.shape);
       state.left = false;
       state.leg = "right";
     }
@@ -501,8 +510,8 @@ function draw() {
   ctx.fillRect(0, 0, 800, 600);
   window.renderControls?.();
   const reading = state.mode === "intro";
-  document.querySelector("#next").hidden = !reading;
-  document.querySelector("#back").hidden = !reading || !state.page;
+  document.querySelector("#next").hidden = !reading || !!guidedSession();
+  document.querySelector("#back").hidden = state.guided || !reading || !state.page;
   bar.hidden=!reading && state.mode!=="idle";
   document.getElementById("interrupt").hidden=!["session","space","split"].includes(state.mode);
   document.getElementById("repeat").hidden=!(reading && state.page===25 && state.lastShape);
@@ -564,7 +573,11 @@ function frame() {
 document.addEventListener("click", (e) => {
   const action = e.target.dataset.action;
   if(action==="interrupt")interrupt();
-  if(action==="repeat")selectShape(state.lastShape);
+  if(action==="repeat"){
+    if(state.guided)state.page=guidedPages[0];
+    selectShape(state.lastShape);
+  }
+  if(action==="guided")showApp(true,true);
   if (action === "start") showApp(true);
   if (action === "sessions") showApp(false);
   if (action === "exit") exitApp();
@@ -623,6 +636,13 @@ document.addEventListener("keydown", (e) => {
   if (state.mode === "menu") return;
   if (state.mode === "fade") return;
   const k = e.code.startsWith("Key") ? e.code.slice(3) : e.key.toUpperCase();
+  if(state.guided && state.mode==="intro"){
+    if(k==="N" || ((e.code==="Space" || e.key==="Enter") && !e.target.closest("button,input,a"))){
+      e.preventDefault();
+      if(!e.repeat)navigate(1);
+    }
+    return;
+  }
   if (k === "R") state.rotate = !state.rotate;
   if (state.shape && !state.session) {
     const r = state.rect;

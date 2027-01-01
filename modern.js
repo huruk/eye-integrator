@@ -3,6 +3,14 @@ if (!new URLSearchParams(location.search).has('classic')) {
   document.body.classList.add('modern')
   el('brand').hidden=false
   el('modernLink').hidden=true
+  const primary=startMenu.querySelector('[data-action=start]')
+  primary.dataset.action='guided'
+  primary.textContent='Сеанс с инструкциями'
+  startMenu.querySelector('[data-action=sessions]').textContent='Свободный выбор'
+  el('guidedPlay').onclick=()=>{
+    if(!state.shape && state.page!==guidedPages[0])selectShape(state.lastShape)
+    else startSession(guidedSession())
+  }
   el('navigation').append(el('back'),el('next'))
   for(const [name,n] of menus.shape){
     const b=document.createElement('button')
@@ -42,7 +50,7 @@ if (!new URLSearchParams(location.search).has('classic')) {
   let last
   window.renderControls=()=>{
     const {mode,page,session,shape,rect,passes}=state
-    const key=[mode,page,session,shape,passes,state.speed,state.width,rect.r-rect.l,rect.b-rect.t].join('/')
+    const key=[state.guided,mode,page,session,shape,passes,state.speed,state.width,rect.r-rect.l,rect.b-rect.t].join('/')
     if(key===last)return
     last=key
     const active=['session','split','space'].includes(mode),reading=mode==='intro'
@@ -53,6 +61,23 @@ if (!new URLSearchParams(location.search).has('classic')) {
     el('skip').hidden=!reading||page>=9
     el('heading').textContent=active?'Сеанс '+session:reading?'Экран '+(page+1)+' из '+introPages.length:'Настройка сеанса'
     if(mode==='space')el('heading').textContent='Звёздное пространство'
+    const step=guidedSession()
+    const setup=step>0 && (reading||mode==='idle')
+    el('settings').classList.toggle('reading',state.guided && reading && !setup)
+    el('choosePath').hidden=el('paths').hidden=state.guided
+    el('guidedPlay').hidden=!setup
+    el('next').textContent=state.guided && page===introPages.length-1?'Завершить':'Далее →'
+    if(state.guided){
+      el('options').hidden=!setup
+      el('skip').hidden=true
+      el('settings').querySelector('[data-action=help]').hidden=true
+      if(setup){
+        el('heading').textContent='Сеанс '+step+' из 4 · '+['Горизонталь','Масштаб','Диагонали','Периметр'][step-1]
+        el('guidedPlay').disabled=!shape && step===1
+        el('guidedPlay').textContent=shape?'Начать сеанс '+step:step===1?'Сначала выберите фигуру':'Показать прежнюю фигуру'
+      }
+    }else el('settings').querySelector('[data-action=help]').hidden=false
+    el('adjust').hidden=el('colors').hidden=setup&&!shape
     el('live').hidden=mode!=='session'
     el('progress').textContent='Циклы  '+passes+' / '+(session===2?42:21)
     speed.value=state.speed

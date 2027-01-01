@@ -13,10 +13,32 @@ const assert = require("node:assert/strict");
     await p.goto(pathToFileURL("dist/index.html").href);
     for (const width of [1280,390]) {
       await p.setViewportSize({width,height:850})
-      await p.click('[data-action=start]')
-      await p.click('#next')
-      await p.click('#back')
-      await p.click('#skip')
+      await p.click('[data-action=guided]')
+      for(let n=1;n<=4;n++){
+        for(let i=0;i<(n===1?8:3);i++){
+          await p.waitForSelector('#next')
+          assert.deepEqual(await p.locator('#settings button:visible').evaluateAll(bs=>bs.map(b=>b.id)),['next'])
+          await p.click('#next')
+        }
+        await p.waitForSelector('#guidedPlay')
+        assert(await p.isHidden('#paths'))
+        if(n===1){
+          assert(await p.isDisabled('#guidedPlay'))
+          await p.click('#shapes button:nth-child(3)')
+        }else await p.click('#guidedPlay')
+        await p.keyboard.press(String(n%4+1))
+        assert(await p.evaluate(()=>state.mode==='idle'&&state.shape===3))
+        await p.click('#guidedPlay')
+        await p.waitForFunction(n=>state.session===n,n)
+        await p.click('#stop')
+      }
+      for(let i=0;i<3;i++)await p.click('#next')
+      await p.waitForFunction(()=>state.mode==='space')
+      await p.click('#stop')
+      await p.waitForSelector('#repeat')
+      for(let i=0;i<6;i++)await p.click('#next')
+      await p.waitForSelector('#startMenu')
+      await p.click('[data-action=sessions]')
       await p.click('#shapes button:nth-child(3)')
       await p.click('#paths button:nth-child(3)')
       await p.click('#expand')
