@@ -114,6 +114,7 @@ function navigate(d) {
     else {
       state.mode="space";
       state.spaceTicks=0;
+      state.sparkles=[];
       state.restartClock=true;
       popup.hidden=true;
     }
@@ -385,12 +386,16 @@ function finishSession(manual = false) {
 const directions = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
 function drawSplit(){
   const d=state.distance, angle=d/4;
+  const pieces=window.splitPieces?.();
   directions.forEach(([dx,dy],i)=>{
     ctx.save();
     ctx.translate(400+dx*d,300+dy*d);
     const phase=i===7?255:i%2?255-angle:angle;
     ctx.rotate(phase*Math.PI/128);
-    ctx.drawImage(images.bomb,-32,-16,64,32);
+    if(pieces){
+      const piece=pieces[i];
+      ctx.drawImage(piece,-piece.width/2,-piece.height/2);
+    }else ctx.drawImage(images.bomb,-32,-16,64,32);
     ctx.restore();
   });
 }
@@ -399,6 +404,7 @@ function endSpace(){
   state.mode="intro";
 }
 function drawSpace(){
+  if(window.paintSpace)return window.paintSpace(ctx,clock.fraction);
   if(state.spaceTicks<10*STEP_HZ){
     ctx.save();
     ctx.strokeStyle=ctx.fillStyle="#fff";
@@ -529,15 +535,15 @@ function draw(rect = state.rect, drift = 0) {
   bar.hidden=!reading && state.mode!=="idle";
   document.getElementById("interrupt").hidden=!["session","space","split"].includes(state.mode);
   document.getElementById("repeat").hidden=!(reading && state.page===25 && state.lastShape);
-  if(state.mode==="split")drawSplit();
-  else if (state.session === 2) {
+  const splitting=state.mode==="split";
+  if (state.session === 2 && !splitting) {
     const zoom = 1200 + 6 * (rect.t - state.saved.t);
     ctx.save();
     ctx.translate(400, 300);
     if (state.rotate) ctx.rotate((rect.t * Math.PI) / 180);
     ctx.drawImage(images.morestar, -zoom, -zoom, 2 * zoom, 2 * zoom);
     ctx.restore();
-  } else
+  } else if (!splitting || window.splitPieces)
     for (const p of stars) {
       p[0] = (p[0] + 800 + p[3]*drift) % 800;
       ctx.drawImage(
@@ -552,7 +558,8 @@ function draw(rect = state.rect, drift = 0) {
         16,
       );
     }
-  if (["session","fade","space"].includes(state.mode)) window.tintStars?.(ctx);
+  if (["session","fade","space","split"].includes(state.mode)) window.tintStars?.(ctx);
+  if(splitting)drawSplit();
   renderReading(reading && !state.help && !state.helpHeight);
   if(state.mode==="space")drawSpace();
   if (state.mode === "idle" && window.drawPreview) window.drawPreview();
@@ -605,6 +612,7 @@ function advanceClock(now){
       tick();
     }else if(state.mode==="space"){
       if(++state.spaceTicks>=181*STEP_HZ)endSpace();
+      else if(state.spaceTicks>=11*STEP_HZ && state.spaceTicks%5===0)window.addSparkles?.();
     }else advanceEffect();
   }
   return drift;

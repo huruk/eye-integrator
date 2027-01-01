@@ -157,7 +157,7 @@ const assert = require("node:assert/strict");
               const original=ctx.drawImage.bind(ctx)
               const positions=[]
               ctx.drawImage=(img,...args)=>{
-                if(img!==images.bomb)throw Error('wrong sprite')
+                if(img!==(window.splitPieces?window.splitPieces()[positions.length]:images.bomb))throw Error('wrong sprite')
                 const m=ctx.getTransform()
                 positions.push([m.e,m.f].join(','))
                 original(img,...args)
@@ -184,10 +184,17 @@ const assert = require("node:assert/strict");
         advanceClock(0)
         for(const t of [0,600,659,660,661,662,663,664,665,10859]){
           advanceClock(t*1000/60)
+          const before=flashes
           drawSpace()
+          if(window.paintSpace){
+            const count=t<660?0:t<665?6:t===665?12:36
+            if(state.sparkles.length!==count||flashes-before!==count)throw Error('sparkle cadence '+t)
+          }else if(flashes-before!==([660,665].includes(t)?6:0)){
+            throw Error('classic flash cadence '+t)
+          }
         }
         ctx.drawImage=original
-        if(flashes!==12||state.mode!=='space')throw Error('flash cadence '+flashes)
+        if(state.mode!=='space')throw Error('early space timeout')
         advanceClock(181000)
         if(state.page!==25||state.mode!=='intro')throw Error('space timeout')
         draw()

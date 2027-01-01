@@ -20,7 +20,7 @@ if (!new URLSearchParams(location.search).has('classic')) {
     // The engine has already traced the exact path, including off-screen vertices.
     brush.save()
     brush.shadowColor=(state.width?state.line:state.fill)+'66'
-    brush.shadowBlur=Math.min(34,Math.abs(w)*.22)
+    brush.shadowBlur=state.mode==='split'?0:Math.min(34,Math.abs(w)*.22)
     brush.fill()
     brush.shadowBlur=0
     brush.save()
@@ -47,6 +47,93 @@ if (!new URLSearchParams(location.search).has('classic')) {
     mist.addColorStop(1,'#519aff00')
     brush.fillStyle=mist
     brush.fillRect(-.5,-.5,1,1)
+  }
+  // Cut the terminal shape once. The shared engine moves all eight sectors.
+  let splitRect, pieces
+  window.splitPieces=()=>{
+    const r=state.rect
+    if(splitRect===r)return pieces
+    splitRect=r
+    const radius=Math.min(500,Math.ceil(Math.hypot(r.r-r.l,r.b-r.t)/2+state.width+22))
+    const tile=()=>{
+      const c=document.createElement('canvas')
+      c.width=c.height=radius*2
+      return c
+    }
+    const source=tile(), pen=source.getContext('2d')
+    pen.translate(radius-400,radius-300)
+    drawShape(pen)
+    pieces=directions.map(([dx,dy])=>{
+      const c=tile(), g=c.getContext('2d')
+      const angle=Math.atan2(dy,dx)
+      g.translate(radius,radius)
+      g.save()
+      g.beginPath()
+      g.moveTo(0,0)
+      g.arc(0,0,radius,angle-Math.PI/8,angle+Math.PI/8)
+      g.closePath()
+      g.clip()
+      g.drawImage(source,-radius,-radius)
+      g.globalCompositeOperation='source-atop'
+      g.strokeStyle=state.fill+'aa'
+      g.lineWidth=3
+      g.stroke()
+      g.restore()
+      const lit=tile(), light=lit.getContext('2d')
+      light.shadowBlur=12
+      light.shadowColor=(state.width?state.line:state.fill)+'99'
+      light.drawImage(c,0,0)
+      return lit
+    })
+    return pieces
+  }
+
+  const glints=['#a6d8ff','#ffe4bc','#c1baff'].map(color=>{
+    const c=document.createElement('canvas')
+    c.width=c.height=40
+    const g=c.getContext('2d')
+    const glow=g.createRadialGradient(20,20,0,20,20,20)
+    glow.addColorStop(0,'#ffffff')
+    glow.addColorStop(.09,color)
+    glow.addColorStop(.24,color+'66')
+    glow.addColorStop(1,color+'00')
+    g.fillStyle=glow
+    g.fillRect(0,0,40,40)
+    return c
+  })
+  const lifetime=30
+  window.addSparkles=()=>{
+    const t=state.spaceTicks
+    state.sparkles=state.sparkles.filter(s=>t-s.born<lifetime)
+    for(let i=0;i<6;i++)state.sparkles.push({
+      born:t,x:Math.random()*800,y:Math.random()*600,
+      size:14+Math.random()*18,image:glints[i%3]
+    })
+  }
+  window.paintSpace=(g,fraction)=>{
+    const t=state.spaceTicks+fraction
+    g.save()
+    if(t<10*STEP_HZ){
+      g.textAlign='center'
+      g.textBaseline='middle'
+      g.font='600 22px Nunito, sans-serif'
+      g.fillStyle='#edf4ff'
+      g.shadowColor='#030813'
+      g.shadowBlur=6
+      g.globalAlpha=Math.min(1,(10*STEP_HZ-t)/30)
+      const lines=introPages[24].slice()
+      lines.splice(4,0,lines[2])
+      lines.forEach((line,i)=>g.fillText(line.trim(),400,300+(i-3)*35,720))
+    }
+    for(const s of state.sparkles){
+      const age=(t-s.born)/lifetime
+      if(age>=1)continue
+      const pulse=Math.sin(Math.PI*age)**2
+      const size=s.size*(.65+.35*pulse)
+      g.globalAlpha=.85*pulse
+      g.drawImage(s.image,s.x-size/2,s.y-size/2,size,size)
+    }
+    g.restore()
   }
   const settings=el('settings')
   settings.prepend(el('reading'))
