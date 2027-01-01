@@ -158,6 +158,7 @@ function showApp(instructions = true, guided = false, freeChoice = false) {
   draw();
 }
 function exitApp() {
+  state.paused = false;
   state.guided = false;
   state.freeChoice = false;
   state.help = false;
@@ -376,6 +377,7 @@ function finishSession(manual = false) {
     return;
   }
   if (!state.freeChoice) state.page = [0, 9, 13, 17, 21][state.session];
+  state.paused = false;
   state.mode = state.freeChoice ? "idle" : "intro";
   state.session = 0;
   state.speed = 0;
@@ -400,6 +402,7 @@ function drawSplit(){
   });
 }
 function endSpace(){
+  state.paused=false;
   state.page=25;
   state.mode="intro";
 }
@@ -430,7 +433,7 @@ function drawSpace(){
 }
 function interrupt(){
   if(state.mode==="space")endSpace();
-  else if(state.mode==="session"||state.mode==="split")finishSession(true);
+  else if(["session","split","fade"].includes(state.mode))finishSession(true);
 }
 function advanceEffect(){
   if(state.mode==="split" && (state.distance+=4)>1000)finishSession(true);
@@ -507,8 +510,8 @@ function renderReading(visible){
   if(!visible){article.removeAttribute("data-page");return}
   if(article.dataset.page===String(state.page))return;
   article.dataset.page=state.page;
-  const groups=[];
-  introPages[state.page].forEach((raw,i)=>{
+  const groups=window.translatedPages?.[state.page]?.map(p=>[p]) ?? [];
+  if(!groups.length)introPages[state.page].forEach((raw,i)=>{
     const line=raw.trim().replace(/\s+/g," ").replace(/ +([?!.,:])/g,"$1");
     if(!i || breaks[state.page]?.includes(i) || line.startsWith("- "))groups.push([]);
     groups.at(-1).push(line);
@@ -545,7 +548,7 @@ function draw(rect = state.rect, drift = 0) {
     ctx.restore();
   } else if (!splitting || window.splitPieces)
     for (const p of stars) {
-      p[0] = (p[0] + 800 + p[3]*drift) % 800;
+      if(drift)p[0] = (p[0] + 800 + p[3]*drift) % 800;
       ctx.drawImage(
         images.star,
         (p[2] % 8) * 16,
@@ -582,7 +585,7 @@ function draw(rect = state.rect, drift = 0) {
       15, 40, 55, 80, 95, 120, 135, 150, 175, 190, 205, 220, 240, 255, 275, 290,
       305, 320, 340, 360, 380,
     ];
-    help.forEach((s, i) => ctx.fillText(s, 630, offsets[i], 158));
+    (window.localizedHelp || help).forEach((s, i) => ctx.fillText(s, 630, offsets[i], 158));
     ctx.textBaseline = "alphabetic";
   }
 }
@@ -596,6 +599,10 @@ function renderRect(){
   return {l:blend(a.l,b.l),r:blend(a.r,b.r),t:blend(a.t,b.t),b:blend(a.b,b.b)};
 }
 function advanceClock(now){
+  if(state.paused){
+    clock.last=null;
+    return 0;
+  }
   if(state.restartClock){
     state.restartClock=false;
     Object.assign(clock,{last:null,fraction:0,previous:null,steps:0});
@@ -678,8 +685,9 @@ fillColor.oninput = (e) => {
   draw();
 };
 document.addEventListener("keydown", (e) => {
+  if(e.target.id==="language")return;
   if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
-  if(e.key==="Enter"&&["session","space","split"].includes(state.mode)){
+  if(e.key==="Enter"&&["session","space","split"].includes(state.mode)&&!e.target.closest("#settings button")){
     e.preventDefault();
     interrupt();
     return;

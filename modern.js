@@ -1,5 +1,7 @@
 if (!new URLSearchParams(location.search).has('classic')) {
   const el=id=>document.getElementById(id)
+  const language=el('language')
+  let ui=uiLanguages.ru
   document.body.classList.add('modern')
   el('brand').hidden=false
   el('modernLink').hidden=true
@@ -121,7 +123,7 @@ if (!new URLSearchParams(location.search).has('classic')) {
       g.shadowColor='#030813'
       g.shadowBlur=6
       g.globalAlpha=Math.min(1,(10*STEP_HZ-t)/30)
-      const lines=introPages[24].slice()
+      const lines=(window.translatedPages || introPages)[24].slice()
       lines.splice(4,0,lines[2])
       lines.forEach((line,i)=>g.fillText(line.trim(),400,300+(i-3)*35,720))
     }
@@ -149,29 +151,26 @@ if (!new URLSearchParams(location.search).has('classic')) {
     drawShape(brush)
   }
   let hideTimer
+  const inSession=()=>['session','space','split','fade'].includes(state.mode)
   function reveal(){
-    if(!document.body.classList.contains('playing'))return
+    if(!inSession())return
     settings.classList.remove('quiet')
     clearTimeout(hideTimer)
-    hideTimer=setTimeout(()=>settings.classList.add('quiet'),2200)
+    if(!state.paused)hideTimer=setTimeout(()=>settings.classList.add('quiet'),2200)
   }
   document.addEventListener('pointermove',reveal)
   document.addEventListener('pointerdown',reveal)
   const primary=startMenu.querySelector('[data-action=start]')
   primary.dataset.action='guided'
-  primary.textContent='Сеанс с инструкциями'
   const freeChoice=startMenu.querySelector('[data-action=sessions]')
-  freeChoice.textContent='Свободный выбор'
   freeChoice.dataset.freeChoice='true'
   el('guidedPlay').onclick=()=>{
     if(!state.shape && state.page!==guidedPages[0])selectShape(state.lastShape)
     else startSession(guidedSession())
   }
   el('navigation').append(el('back'),el('next'))
-  for(const [name,n] of menus.shape){
+  for(const [,n] of menus.shape){
     const b=document.createElement('button')
-    b.title=n===4?'Облако':name
-    b.setAttribute('aria-label',b.title)
     b.textContent=['','□','▢','○','☁','△','⬡'][n]
     b.onclick=()=>selectShape(n)
     el('shapes').append(b)
@@ -179,40 +178,52 @@ if (!new URLSearchParams(location.search).has('classic')) {
   Array.from(el('paths').children).forEach((b,i)=>b.onclick=()=>startSession(i+1))
   for(const input of [lineColor,fillColor]){
     const label=document.createElement('label')
-    label.append(input===lineColor?'Контур':'Заливка',input)
+    label.append(document.createTextNode(''),input)
     input.hidden=false
     el('colors').append(label)
   }
-  function stepper(parent,title,change){
+  function stepper(parent,key,change){
     const row=document.createElement('div')
     row.className='stepper'
     const output=document.createElement('output')
-    row.append(title,output)
+    row.dataset.label=key
+    row.append(document.createTextNode(''),output)
     for(const delta of [-1,1]){
       const b=document.createElement('button')
       b.textContent=delta===1?'+':'−'
-      b.setAttribute('aria-label',title+' '+b.textContent)
       b.onclick=()=>change(delta)
       row.append(b)
     }
     el(parent).append(row)
     return output
   }
-  const size=stepper('adjust','Размер',resize)
-  const width=stepper('adjust','Толщина',changeWidth)
-  const speed=stepper('speed','Скорость',d=>state.speed=Math.max(0,state.speed+d))
+  const size=stepper('adjust','size',resize)
+  const width=stepper('adjust','width',changeWidth)
+  const speed=stepper('speed','speed',d=>state.speed=Math.max(0,state.speed+d))
   el('stop').onclick=interrupt
+  function togglePause(){
+    if(!inSession())return
+    state.paused=!state.paused
+    clock.last=null
+    reveal()
+    window.renderControls()
+  }
+  el('pause').onclick=togglePause
+  // A pointer click should not leave a hidden button holding keyboard shortcuts.
+  settings.addEventListener('click',e=>{
+    if(e.detail && inSession())e.target.closest('button')?.blur()
+  })
   el('skip').onclick=()=>{state.mode='idle'}
   let last
   window.renderControls=()=>{
     const {mode,page,session,shape,rect,passes}=state
-    const key=[state.help,state.guided,mode,page,session,shape,passes,state.speed,state.width,rect.r-rect.l,rect.b-rect.t].join('/')
+    const key=[state.paused,state.help,state.guided,mode,page,session,shape,passes,state.speed,state.width,rect.r-rect.l,rect.b-rect.t].join('/')
     if(key===last)return
     last=key
-    const active=['session','split','space'].includes(mode),reading=mode==='intro'
-    const playing=active||mode==='fade'
+    const playing=inSession(),reading=mode==='intro'
     const entering=playing&&!document.body.classList.contains('playing')
     document.body.classList.toggle('playing',playing)
+    document.body.classList.toggle('paused',playing&&state.paused)
     document.body.classList.toggle('helping',state.help)
     if(entering)reveal()
     if(!playing){
@@ -220,58 +231,121 @@ if (!new URLSearchParams(location.search).has('classic')) {
       settings.classList.remove('quiet')
     }
     preview.hidden=!shape||mode!=='idle'
-    settings.hidden=mode==='menu'||mode==='fade'
-    el('expand').hidden=!active
-    el('options').hidden=active
-    el('live').hidden=el('stop').hidden=!active
+    settings.hidden=mode==='menu'
+    el('expand').hidden=el('pause').hidden=el('stop').hidden=!playing
+    el('pause').textContent=state.paused?ui.resume:ui.pause
+    el('options').hidden=playing
     el('skip').hidden=!reading||page>=9
-    el('heading').textContent=active?'Сеанс '+session:reading?'Экран '+(page+1)+' из '+introPages.length:'Настройка сеанса'
-    if(mode==='space')el('heading').textContent='Звёздное пространство'
+    el('heading').textContent=playing?ui.session+' '+session:reading?[ui.screen,page+1,ui.of,introPages.length].join(' '):ui.setup
+    if(mode==='space')el('heading').textContent=ui.space
     const step=guidedSession()
     const setup=step>0 && (reading||mode==='idle')
     el('settings').classList.toggle('reading',state.guided && reading && !setup)
     el('choosePath').hidden=el('paths').hidden=state.guided
     el('guidedPlay').hidden=!setup
-    el('next').textContent=state.guided && page===introPages.length-1?'Завершить':'Далее →'
+    el('next').textContent=state.guided && page===introPages.length-1?ui.done:ui.next+' →'
     if(state.guided){
       el('options').hidden=!setup
       el('skip').hidden=true
       el('settings').querySelector('[data-action=help]').hidden=true
       if(setup){
-        el('heading').textContent='Сеанс '+step+' из 4 · '+['Горизонталь','Масштаб','Диагонали','Периметр'][step-1]
+        el('heading').textContent=[ui.session,step,ui.of,4,'·',ui.paths[step-1]].join(' ')
         el('guidedPlay').disabled=!shape && step===1
-        el('guidedPlay').textContent=shape?'Начать сеанс '+step:step===1?'Сначала выберите фигуру':'Показать прежнюю фигуру'
+        el('guidedPlay').textContent=shape?ui.start+' '+step:step===1?ui.first:ui.previous
       }
     }else el('settings').querySelector('[data-action=help]').hidden=false
     el('adjust').hidden=el('colors').hidden=setup&&!shape
     el('colors').inert=width.parentElement.inert=shape===4
     el('live').hidden=mode!=='session'
-    el('progress').textContent='Циклы  '+passes+' / '+(session===2?42:21)
+    el('progress').textContent=ui.cycles+' '+passes+' / '+(session===2?42:21)
     speed.value=state.speed
     size.value=(rect.r-rect.l)+' × '+(rect.b-rect.t)
     width.value=state.width
     Array.from(el('shapes').children).forEach((b,i)=>b.setAttribute('aria-pressed',menus.shape[i][1]===shape))
     for(const b of el('paths').children)b.disabled=!shape
-    if(expanded()&&!active&&mode!=='fade')leaveFullscreen()
+    if(expanded()&&!playing)leaveFullscreen()
   }
   const expanded=()=>document.fullscreenElement||document.body.classList.contains('compact')
   function leaveFullscreen(){
     document.body.classList.remove('compact')
     if(document.fullscreenElement)document.exitFullscreen()
   }
-  el('screen').addEventListener('click',()=>{if(expanded())leaveFullscreen()})
+  function syncFullscreen(){
+    el('expand').textContent=expanded()?ui.shrink:'⛶　'+ui.expand
+    if(expanded()&&!state.paused)settings.classList.add('quiet')
+    else reveal()
+  }
+  document.addEventListener('fullscreenchange',syncFullscreen)
   el('expand').onclick=async()=>{
     el('expand').blur()
-    try{
-      if(document.fullscreenElement)await document.exitFullscreen()
-      else await el('shell').requestFullscreen()
-    }catch{document.body.classList.toggle('compact')}
+    if(expanded())leaveFullscreen()
+    else try{await el('shell').requestFullscreen()}
+    catch{document.body.classList.add('compact')}
+    syncFullscreen()
   }
   document.addEventListener('keydown',e=>{
+    if(inSession()&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+      if(e.key==='Tab')reveal()
+      if(e.code==='Space'&&!e.target.closest('#settings button:focus-visible')){
+        e.preventDefault()
+        if(!e.repeat)togglePause()
+      }
+      if(e.key==='Enter'&&state.mode==='fade'&&!e.target.closest('#settings button')){
+        e.preventDefault()
+        interrupt()
+      }
+    }
     if(e.key==='Escape'&&expanded()){
       e.preventDefault()
       leaveFullscreen()
+      syncFullscreen()
     }
   },true)
+
+  function applyLanguage(code){
+    if(!Object.hasOwn(uiLanguages,code))code='ru'
+    ui=uiLanguages[code]
+    document.documentElement.lang=language.value=code
+    language.setAttribute('aria-label',ui.language)
+    document.title=el('brand').querySelector('strong').textContent=ui.title
+    canvas.setAttribute('aria-label',ui.title)
+    el('brand').querySelector('a').textContent=ui.classic
+    startMenu.querySelector('h1').textContent=ui.title.toUpperCase()
+    primary.textContent=ui.guided
+    freeChoice.textContent=ui.free
+    settings.querySelector('[data-action=help]').textContent=ui.help+' · F1'
+    settings.querySelector('[data-action=exit]').textContent=ui.menu
+    el('options').querySelector('p').textContent=ui.shape
+    el('sessionHint').textContent=ui.hint
+    el('choosePath').textContent=ui.choose
+    el('back').textContent='← '+ui.back
+    for(const id of ['repeat','stop','skip'])el(id).textContent=ui[id]
+    Array.from(el('paths').children).forEach((b,i)=>b.lastChild.textContent=(i+1)+' · '+ui.paths[i])
+    Array.from(el('shapes').children).forEach((b,i)=>{
+      b.title=ui.shapes[i]
+      b.setAttribute('aria-label',b.title)
+    })
+    lineColor.parentElement.firstChild.textContent=ui.line
+    fillColor.parentElement.firstChild.textContent=ui.fill
+    for(const row of settings.querySelectorAll('.stepper')){
+      const title=ui[row.dataset.label]
+      row.firstChild.textContent=title
+      for(const b of row.querySelectorAll('button'))b.setAttribute('aria-label',title+' '+b.textContent)
+    }
+    window.localizedHelp=ui.keys
+    window.translatedPages=code==='ru'?null:instructions.map(page=>page[code].split('|'))
+    delete article.dataset.page
+    last=null
+    syncFullscreen()
+    window.renderControls()
+  }
+  const preference='eye-integrator.language'
+  let saved='ru'
+  try{saved=localStorage.getItem(preference)||saved}catch{}
+  applyLanguage(saved)
+  language.onchange=()=>{
+    applyLanguage(language.value)
+    try{localStorage.setItem(preference,language.value)}catch{}
+  }
 }
 

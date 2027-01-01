@@ -6,11 +6,55 @@ const assert = require("node:assert/strict");
 (async () => {
   const browser = await chromium.launch({ channel: "msedge" });
   try {
-    const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    const p = await browser.newPage({ viewport: { width: 800, height: 600 }, hasTouch:true });
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     p.setDefaultTimeout(3000);
     await p.goto(pathToFileURL("dist/index.html").href);
+    await p.setViewportSize({width:360,height:740})
+    for(const [code,title] of [['en','Guided session'],['es','Sesión guiada'],['ru','Сеанс с инструкциями']]){
+      await p.selectOption('#language',code)
+      await p.reload()
+      assert.equal(await p.getAttribute('html','lang'),code)
+      assert.equal(await p.textContent('[data-action=guided]'),title)
+      await p.evaluate(async code=>{
+        await document.fonts.ready
+        if(instructions.length!==introPages.length)throw Error('translation count')
+        function check(text){
+          if(!text.trim() || text.includes('undefined') || (code!=='ru' && /[А-Яа-яЁё]/.test(text)))
+            throw Error(code+' page '+state.page+' '+text)
+        }
+        const panel=document.getElementById('settings')
+        check(document.getElementById('brand').querySelector('a').textContent)
+        check(window.localizedHelp.join(' '))
+        showApp(true,true)
+        for(let i=0;i<introPages.length;i++){
+          state.page=i
+          draw()
+          check(article.innerText)
+          check(panel.innerText)
+          if(article.scrollWidth>article.clientWidth+1 || panel.scrollWidth>panel.clientWidth+1)
+            throw Error('overflow '+code+' '+i)
+          if(i===24){
+            const lines=(window.translatedPages||introPages)[24]
+            if(lines.length!==6)throw Error('star caption')
+            lines.forEach(check)
+          }
+        }
+        exitApp()
+        showApp(false,false,true)
+        selectShape(3)
+        check(panel.innerText)
+        panel.querySelectorAll('[aria-label]').forEach(b=>check(b.getAttribute('aria-label')))
+        startSession(1)
+        draw()
+        check(panel.innerText)
+        document.getElementById('pause').click()
+        check(panel.innerText)
+        exitApp()
+      },code)
+    }
+    console.log('Languages OK: en, es, ru')
     for (const width of [1280,390]) {
       await p.setViewportSize({width,height:850})
       await p.click('[data-action=guided]')
@@ -57,7 +101,12 @@ const assert = require("node:assert/strict");
       }
       for(let i=0;i<3;i++)await clickNext()
       await p.waitForFunction(()=>state.mode==='space')
+      await p.tap('#pause')
+      const spaceTick=await p.evaluate(()=>state.spaceTicks)
+      await p.waitForTimeout(100)
+      assert.equal(await p.evaluate(()=>state.spaceTicks),spaceTick)
       await p.click('#stop')
+      assert(await p.evaluate(()=>!state.paused))
       await p.waitForSelector('#repeat')
       for(let i=0;i<6;i++)await clickNext()
       await p.waitForSelector('#startMenu')
@@ -66,10 +115,42 @@ const assert = require("node:assert/strict");
       await p.click('#paths button:nth-child(3)')
       await p.click('#expand')
       await p.waitForSelector('#settings',{state:'hidden'})
+      await p.touchscreen.tap(width/2,300)
+      await p.tap('#pause')
+      const snapshot=()=>p.evaluate(()=>[state.paused,clock.steps,renderRect(),stars[0][0]])
+      const frozen=await snapshot()
+      assert.equal(frozen[0],true)
+      assert(await p.evaluate(()=>!!document.fullscreenElement||document.body.classList.contains('compact')))
+      if(width===390)await p.setViewportSize({width:850,height:390})
+      await p.waitForTimeout(250)
+      assert.deepEqual(await snapshot(),frozen)
+      await p.tap('#expand')
+      await p.waitForFunction(()=>!document.fullscreenElement&&!document.body.classList.contains('compact'))
+      assert.deepEqual(await snapshot(),frozen)
+      await p.tap('#pause')
+      await p.waitForFunction(steps=>clock.steps>steps,frozen[1])
+      if(width===390)await p.setViewportSize({width,height:850})
+      await p.keyboard.press('Space')
+      assert(await p.evaluate(()=>state.paused))
+      await p.keyboard.press('Space')
+      assert(await p.evaluate(()=>!state.paused))
+      await p.click('#expand')
+      await p.waitForSelector('#settings',{state:'hidden'})
       await p.keyboard.press('Enter')
       await p.waitForSelector('#paths')
       assert(await p.evaluate(()=>state.mode==='idle'&&state.shape===3&&document.body.scrollWidth<=innerWidth))
       await p.evaluate(()=>{
+        function pauseEffect(){
+          const pause=document.querySelector('#pause')
+          draw()
+          pause.click()
+          const frozen=JSON.stringify([state.mode,state.distance,state.alpha,state.spaceTicks])
+          advanceClock(0)
+          advanceClock(60000)
+          if(!state.paused||JSON.stringify([state.mode,state.distance,state.alpha,state.spaceTicks])!==frozen)
+            throw Error('effect advanced while paused')
+          pause.click()
+        }
         for(const n of [1,2,3,4]){
           if(n===4)selectShape(4)
           const shape=state.shape
@@ -77,6 +158,7 @@ const assert = require("node:assert/strict");
           startSession(n)
           for(let i=0;state.mode==='session'&&i<60000;i++)tick()
           if(n===2&&state.mode!=='split'||n===4&&state.mode!=='fade')throw Error('missing effect')
+          if(n===2||n===4)pauseEffect()
           for(let i=0;i<300&&['split','fade'].includes(state.mode);i++)advanceEffect()
           draw()
           if(state.mode!=='idle'||state.session||state.shape!==shape||JSON.stringify(state.rect)!==rect||
